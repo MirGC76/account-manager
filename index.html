@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3b2a1a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<title>계정관리</title>
+<style>
+  :root{
+    --bg:#efe6d2; --paper:#f8f1e1; --card:#fbf6ea; --ink:#3b2a1a; --sub:#7d6650; --line:#cdb994;
+    --pri:#8b3a2b; --pri-soft:#f1dfd2; --work:#7a3b26; --work-soft:#efdccb;
+    --per:#4f6b3c; --per-soft:#e2e6cf; --danger:#a12f22; --warn:#c9932c; --gold:#a8843f;
+    --cls:#34507a; --cls-soft:#dde3ec;
+    --radius:4px;
+    --serif:"Noto Serif KR","Nanum Myeongjo","나눔명조","Batang","바탕","AppleMyungjo","Source Han Serif K",Georgia,serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--ink);font-family:var(--serif);font-size:15px;
+    background-color:var(--bg);
+    background-image:
+      radial-gradient(ellipse at 20% 0%,rgba(255,250,235,.7),transparent 60%),
+      radial-gradient(ellipse at 100% 100%,rgba(150,110,60,.18),transparent 55%),
+      repeating-linear-gradient(0deg,rgba(120,90,50,.035) 0 1px,transparent 1px 3px);
+    min-height:100vh}
+  button{font:inherit;cursor:pointer}
+  input,textarea,select{font:inherit;color:inherit}
+
+  header{background:#3b2a1a;color:#f3e7cc;padding:14px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:sticky;top:0;z-index:20;
+    border-bottom:4px double var(--gold);box-shadow:0 2px 8px rgba(40,25,10,.3)}
+  header h1{font-size:22px;margin:0;font-weight:700;letter-spacing:4px;color:#f6e3b4}
+  header h1 .orn{color:var(--gold);font-size:16px;letter-spacing:0;margin:0 6px}
+  .file-info{display:flex;align-items:center;gap:8px;font-size:13px;color:#cdb994;flex:1;min-width:180px;font-style:italic}
+  .file-info .name{color:#f3e7cc;font-weight:600;font-style:normal;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dirty{display:none;background:transparent;color:#f0b25a;border:1px solid #f0b25a;font-size:11px;font-weight:700;padding:1px 7px;border-radius:2px;font-style:normal;transform:rotate(-3deg)}
+  .dirty.on{display:inline-block}
+  .hbtns{display:flex;gap:6px;flex-wrap:wrap}
+  .hbtn{background:transparent;color:#f3e7cc;border:1px solid #8d7552;padding:7px 12px;border-radius:2px;font-size:13px;letter-spacing:1px}
+  .hbtn:hover{background:#4d3925;border-color:var(--gold)}
+  .hbtn.pri{background:var(--pri);border-color:#c0715c}
+  .hbtn.pri:hover{background:#a24736}
+
+  .banner{display:none;background:#f3e2b8;border-bottom:1px dashed var(--gold);padding:10px 20px;font-size:14px;align-items:center;gap:10px;flex-wrap:wrap}
+  .banner.on{display:flex}
+  .banner button{background:var(--pri);color:#fbf1dc;border:0;padding:6px 12px;border-radius:2px;font-size:13px}
+
+  nav.tabs{display:flex;gap:4px;padding:18px 20px 0;max-width:1100px;margin:0 auto}
+  .tab{background:#e3d5b6;border:1px solid var(--line);border-bottom:0;padding:10px 20px;border-radius:6px 6px 0 0;font-weight:700;color:var(--sub);font-size:15px;display:flex;gap:7px;align-items:center;letter-spacing:2px;position:relative;top:1px}
+  .tab .cnt{font-size:11px;border:1px solid currentColor;color:var(--sub);border-radius:50%;min-width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;letter-spacing:0}
+  .tab.active{background:var(--paper);color:var(--ink);z-index:2}
+  .tab.active[data-tab=work] .cnt{color:var(--work)}
+  .tab.active[data-tab=personal] .cnt{color:var(--per)}
+  .tab.active[data-tab=class] .cnt{color:var(--cls)}
+
+  main{max-width:1100px;margin:0 auto;padding:0 20px 40px}
+  .panel{display:none;background:var(--paper);border:1px solid var(--line);border-radius:0 6px 6px 6px;padding:24px;min-height:420px;
+    box-shadow:0 1px 0 #fff8 inset,0 6px 18px rgba(80,55,25,.15);position:relative}
+  .panel::before{content:"";position:absolute;inset:7px;border:1px solid rgba(168,132,63,.35);pointer-events:none;border-radius:3px}
+  .panel.active{display:block}
+
+  .searchbox{display:flex;align-items:center;gap:10px;border:0;border-bottom:2px solid var(--ink);padding:4px 6px;background:transparent}
+  .searchbox:focus-within{border-color:var(--pri)}
+  .searchbox svg{flex:none;color:var(--sub)}
+  .searchbox input{border:0;outline:0;flex:1;padding:11px 0;font-size:18px;background:transparent}
+  .searchbox input::placeholder{color:#a8917a;font-style:italic}
+  .searchbox kbd{font-size:11px;color:var(--sub);border:1px solid var(--line);border-radius:2px;padding:1px 6px;font-family:inherit}
+  .filters{display:flex;gap:6px;margin:16px 0 4px;align-items:center;flex-wrap:wrap}
+  .chip{border:1px solid var(--line);background:transparent;border-radius:2px;padding:4px 14px;font-size:13px;color:var(--sub);letter-spacing:1px}
+  .chip.on{background:var(--ink);border-color:var(--ink);color:#f3e7cc}
+  .result-meta{margin-left:auto;font-size:13px;color:var(--sub);font-style:italic}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;margin-top:16px}
+  .card{border:1px solid var(--line);border-radius:3px;padding:16px 18px;display:flex;flex-direction:column;gap:9px;background:var(--card);
+    box-shadow:2px 3px 0 rgba(120,90,50,.15);position:relative}
+  .card::after{content:"";position:absolute;inset:4px;border:1px dashed rgba(168,132,63,.35);pointer-events:none}
+  .card:hover{box-shadow:3px 5px 0 rgba(120,90,50,.22);transform:translateY(-1px)}
+  .card-top{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding-bottom:8px}
+  .badge{font-size:11px;font-weight:700;padding:2px 7px;border:1.5px solid currentColor;border-radius:2px;flex:none;letter-spacing:1px;transform:rotate(-4deg);background:transparent}
+  .badge.work{color:var(--work)}
+  .badge.personal{color:var(--per)}
+  .badge.class{color:var(--cls)}
+  .card-title{font-weight:700;font-size:17px;flex:1;word-break:break-all;letter-spacing:.5px}
+  .card-url{font-size:13px;color:var(--pri);word-break:break-all;text-decoration:none;font-style:italic}
+  .card-url:hover{text-decoration:underline}
+  .field{display:flex;align-items:center;gap:8px;font-size:14px;background:transparent;border-bottom:1px dotted var(--line);padding:5px 2px}
+  .field .lbl{color:var(--sub);font-size:12px;width:44px;flex:none;letter-spacing:1px}
+  .field .val{flex:1;font-family:"Courier New",Courier,ui-monospace,monospace;word-break:break-all}
+  .ibtn{border:1px solid var(--line);background:transparent;border-radius:2px;padding:3px 9px;font-size:12px;color:var(--ink);flex:none}
+  .ibtn:hover{background:var(--pri-soft);border-color:var(--pri);color:var(--pri)}
+  .memo{font-size:13px;color:var(--sub);white-space:pre-wrap;word-break:break-all;font-style:italic}
+  .card-actions{display:flex;gap:6px;margin-top:4px}
+  .abtn{border:1px solid var(--ink);background:transparent;border-radius:2px;padding:6px 13px;font-size:13px;color:var(--ink);letter-spacing:1px}
+  .abtn.go{background:var(--pri);color:#fbf1dc;border-color:var(--pri)}
+  .abtn.go:hover{background:#6f2c20}
+  .abtn:hover:not(.go){background:#efe3c8}
+  mark{background:rgba(214,170,70,.45);color:inherit;border-radius:0;padding:0 1px}
+
+  .toolbar{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+  .toolbar input{flex:1;min-width:200px;border:0;border-bottom:1px solid var(--ink);border-radius:0;padding:9px 4px;outline:0;background:transparent}
+  .toolbar input::placeholder{color:#a8917a;font-style:italic}
+  .toolbar input:focus{border-color:var(--pri)}
+  .addbtn{background:var(--work);color:#fbf1dc;border:0;border-radius:2px;padding:9px 16px;font-weight:700;letter-spacing:1px;box-shadow:2px 2px 0 rgba(60,40,20,.3)}
+  .addbtn.per{background:var(--per)}
+  .addbtn.cls{background:var(--cls)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th{text-align:left;color:var(--sub);font-weight:700;font-size:12px;padding:8px 10px;border-top:2px solid var(--ink);border-bottom:1px solid var(--ink);white-space:nowrap;cursor:pointer;user-select:none;letter-spacing:2px}
+  th:hover{color:var(--ink)}
+  td{padding:10px;border-bottom:1px dotted var(--line);vertical-align:middle}
+  tr:hover td{background:rgba(214,190,140,.18)}
+  td.mono{font-family:"Courier New",Courier,ui-monospace,monospace}
+  td .url{color:var(--pri);text-decoration:none;font-size:13px;word-break:break-all;font-style:italic}
+  td .url:hover{text-decoration:underline}
+  .memo-row{display:flex;gap:8px;align-items:flex-start}
+  .memo-row .memo{flex:1}
+  .memo-wrap{display:flex;gap:6px;align-items:center}
+  .memo-wrap .ibtn{flex:none}
+  .memo-cell{color:var(--sub);font-size:13px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:italic}
+  td.act{white-space:nowrap;text-align:right}
+  .empty{text-align:center;color:var(--sub);padding:60px 20px;line-height:1.9}
+  .empty b{color:var(--ink)}
+
+  .modal-bg{position:fixed;inset:0;background:rgba(40,25,10,.5);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+  .modal-bg.on{display:flex}
+  .modal{background:var(--paper);border:1px solid var(--gold);outline:4px double var(--line);outline-offset:-10px;border-radius:3px;width:100%;max-width:520px;padding:26px 28px;box-shadow:0 20px 50px rgba(40,25,10,.4);max-height:92vh;overflow:auto}
+  .modal h2{margin:0 0 18px;font-size:19px;text-align:center;letter-spacing:3px}
+  .modal h2::before,.modal h2::after{content:" ❦ ";color:var(--gold);font-size:14px}
+  .frow{margin-bottom:13px}
+  .frow label{display:block;font-size:13px;color:var(--sub);margin-bottom:5px;font-weight:700;letter-spacing:1px}
+  .frow input,.frow textarea,.frow select{width:100%;border:1px solid var(--line);border-radius:2px;padding:9px 11px;outline:0;background:#fffaf0}
+  .frow input:focus,.frow textarea:focus,.frow select:focus{border-color:var(--pri)}
+  .frow textarea{resize:vertical;min-height:70px}
+  .pwrow{display:flex;gap:6px}
+  .pwrow input{flex:1;font-family:"Courier New",Courier,monospace}
+  .pwrow button{border:1px solid var(--line);background:transparent;border-radius:2px;padding:0 10px;font-size:13px;white-space:nowrap}
+  .seg{display:flex;gap:6px}
+  .seg label{flex:1;margin:0;border:1px solid var(--line);border-radius:2px;padding:9px;text-align:center;cursor:pointer;color:var(--ink);font-weight:700}
+  .seg input{display:none}
+  .seg label:has(input:checked).w{background:var(--work);border-color:var(--work);color:#fbf1dc}
+  .seg label:has(input:checked).c{background:var(--cls);border-color:var(--cls);color:#fbf1dc}
+  .seg label:has(input:checked).p{background:var(--per);border-color:var(--per);color:#fbf1dc}
+  .mbtns{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+  .mbtns button{border:1px solid var(--ink);background:transparent;border-radius:2px;padding:9px 18px;letter-spacing:1px}
+  .mbtns .save{background:var(--pri);color:#fbf1dc;border-color:var(--pri);font-weight:700}
+  .mbtns .del{color:var(--danger);border-color:#d7a79c;margin-right:auto}
+
+  .catchips{margin:0 0 14px}
+  .catchips .chip .n{font-size:11px;opacity:.7;margin-left:3px}
+  .grp{font-size:12px;color:var(--sub);border-bottom:1px solid var(--gold);padding:0 2px;flex:none;white-space:nowrap}
+  td .grp{border:0;font-size:13px}
+  .lbl-row{display:flex;justify-content:space-between;align-items:baseline}
+  .mini{font-size:12px;color:var(--pri);font-weight:400;text-decoration:underline;cursor:pointer;background:none;border:0;padding:0;letter-spacing:0}
+  .catbtn{border:1px solid var(--ink);background:transparent;border-radius:2px;padding:9px 14px;letter-spacing:1px;color:var(--ink)}
+  .catbtn:hover{background:#efe3c8}
+  #catBg{z-index:55}
+  .catlist{list-style:none;margin:14px 0;padding:0;border-top:1px solid var(--ink);max-height:45vh;overflow:auto}
+  .catlist li{display:flex;align-items:center;gap:6px;padding:8px 4px;border-bottom:1px dotted var(--line)}
+  .catlist li .nm{flex:1;font-weight:700}
+  .catlist li .uc{font-size:12px;color:var(--sub);font-style:italic;margin-right:4px}
+  .catlist .empty{padding:20px}
+  .encb{display:none;font-size:11px;color:#cdb994;border:1px solid #8d7552;padding:1px 6px;border-radius:2px;font-style:normal}
+  .encb.on{display:inline-block}
+  .menuwrap{position:relative}
+  .menu{display:none;position:absolute;right:0;top:calc(100% + 6px);background:var(--paper);border:1px solid var(--gold);box-shadow:0 10px 24px rgba(40,25,10,.35);min-width:210px;z-index:40;padding:6px 0;border-radius:3px}
+  .menu.on{display:block}
+  .menu button{display:block;width:100%;text-align:left;background:none;border:0;padding:10px 16px;color:var(--ink);font-size:14px}
+  .menu button:hover{background:#efe3c8}
+  .menu hr{border:0;border-top:1px dotted var(--line);margin:4px 0}
+  .lock{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:16px;
+    background-color:var(--bg);
+    background-image:radial-gradient(ellipse at 50% 30%,rgba(255,250,235,.8),transparent 65%),repeating-linear-gradient(0deg,rgba(120,90,50,.035) 0 1px,transparent 1px 3px)}
+  .lock.on{display:flex}
+  .lockbox{width:100%;max-width:400px;background:var(--paper);border:1px solid var(--gold);outline:4px double var(--line);outline-offset:-10px;padding:34px 30px 28px;box-shadow:0 18px 40px rgba(60,40,15,.25);text-align:center}
+  .lt{font-size:26px;font-weight:700;letter-spacing:6px;margin-bottom:6px}
+  .lt .orn{color:var(--gold);font-size:18px;letter-spacing:0;margin:0 8px}
+  .lpane{display:none;flex-direction:column;gap:10px;margin-top:14px}
+  .lpane.on{display:flex}
+  .lsub{margin:0 0 6px;color:var(--sub);font-size:14px;line-height:1.7}
+  .lpane input{width:100%;border:1px solid var(--line);border-radius:2px;padding:11px 12px;background:#fffaf0;outline:0;font-size:16px;text-align:center}
+  .lpane input:focus{border-color:var(--pri)}
+  .lbtn{width:100%;border:1px solid var(--ink);background:transparent;border-radius:2px;padding:11px;font-size:15px;letter-spacing:1px;color:var(--ink)}
+  .lbtn.pri{background:var(--pri);border-color:var(--pri);color:#fbf1dc;font-weight:700}
+  .lbtn:disabled{opacity:.5;cursor:wait}
+  .lbtn.recent{background:#f3e2b8;border-style:dashed}
+  .lbtn.bio{background:#3b2a1a;border-color:#3b2a1a;color:#f6e3b4;font-weight:700}
+  .lbtn.bio::before{content:"◉ ";color:var(--gold)}
+  .lerr{color:var(--danger);font-size:13px;margin:4px 0 0;min-height:1em}
+  .lwarn{font-size:12px;color:#7a4a1c;background:#f6e7c4;border:1px dashed var(--gold);padding:8px;margin:2px 0;line-height:1.6}
+  .radio-line{display:flex !important;gap:8px;align-items:flex-start;font-weight:400 !important;color:var(--ink) !important;font-size:14px !important;line-height:1.6;margin:6px 0 !important;cursor:pointer}
+  .radio-line input{width:auto !important;margin-top:5px}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:#3b2a1a;color:#f3e7cc;border:1px solid var(--gold);padding:10px 18px;border-radius:2px;font-size:14px;opacity:0;transition:.2s;pointer-events:none;z-index:60;max-width:90vw;text-align:center}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+  .drop{position:fixed;inset:0;background:rgba(139,58,43,.12);border:3px dashed var(--pri);display:none;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:var(--pri);z-index:70}
+  .drop.on{display:flex}
+  .foot{max-width:1100px;margin:0 auto;padding:0 20px 30px;font-size:12px;color:var(--sub);line-height:1.7;text-align:center;font-style:italic}
+
+  @media (max-width:720px){
+    .hide-m{display:none}
+    header{padding:10px 14px;gap:8px}
+    header h1{font-size:19px;letter-spacing:3px}
+    .hbtns{width:100%}
+    .hbtn{flex:1;padding:8px 4px;font-size:12px;letter-spacing:0}
+    .menuwrap{flex:1;display:flex}
+    .memo-cell{max-width:none;white-space:normal;flex:1}
+    .menuwrap .hbtn{width:100%}
+    nav.tabs{padding:12px 10px 0}
+    main{padding:0 10px 30px}
+    .tab{flex:1;justify-content:center;padding:10px 6px;letter-spacing:1px}
+    .panel{padding:16px 14px}
+    .cards{grid-template-columns:1fr}
+    .ibtn{padding:6px 10px}
+    table,thead,tbody,tr,td{display:block}
+    thead{display:none}
+    tr{border:1px solid var(--line);margin-bottom:10px;padding:6px 4px;background:var(--card)}
+    td{border:0;padding:5px 8px}
+    td.act{text-align:left}
+  }
+</style>
+
+</head>
+<body>
+
+<header>
+  <h1><span class="orn">❧</span>계정관리<span class="orn">☙</span></h1>
+  <div class="file-info">
+    <span>파일:</span><span class="name" id="fileName">(열린 파일 없음)</span>
+    <span class="encb" id="encBadge">🔒 암호화</span>
+    <span class="dirty" id="dirty">저장 안 됨</span>
+  </div>
+  <div class="hbtns">
+    <button class="hbtn pri" id="btnSave">저장<span class="hide-m"> (Ctrl+S)</span></button>
+    <button class="hbtn" id="btnLock">잠금</button>
+    <div class="menuwrap">
+      <button class="hbtn" id="btnMenu">메뉴 ▾</button>
+      <div class="menu" id="menu">
+        <button data-m="new">새 파일 만들기</button>
+        <button data-m="open">다른 암호화 파일 열기</button>
+        <button data-m="saveas" id="mSaveas">다른 이름으로 저장</button>
+        <button data-m="backup">지금 백업하기 (.enc)</button>
+        <button data-m="autobackup" id="mAutoBackup">자동 백업: 하루 한 번</button>
+        <button data-m="bdir" id="mBdir" style="display:none">백업 폴더 지정 (PC)</button>
+        <hr>
+        <button data-m="import">CSV 가져오기</button>
+        <button data-m="export">CSV 내보내기</button>
+        <hr>
+        <button data-m="chpw">마스터 비밀번호 변경</button>
+        <button data-m="autolock" id="mAutolock">자동 잠금: 5분</button>
+        <button data-m="bio" id="mBio" style="display:none">지문 잠금 해제 등록</button>
+        <hr>
+        <button data-m="wipe" style="color:var(--danger)">이 기기에서 데이터 지우기</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="search">검 색</button>
+  <button class="tab" data-tab="work">업 무 <span class="cnt" id="cntWork">0</span></button>
+  <button class="tab" data-tab="class">수 업 <span class="cnt" id="cntCls">0</span></button>
+  <button class="tab" data-tab="personal">개 인 <span class="cnt" id="cntPer">0</span></button>
+</nav>
+
+<main>
+  <!-- 검색 탭 -->
+  <section class="panel active" id="panel-search">
+    <div class="searchbox">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="사이트명, 분류, 주소, 메모로 검색" autocomplete="off">
+      <kbd class="hide-m">/</kbd>
+    </div>
+    <div class="filters">
+      <button class="chip on" data-f="all">전체</button>
+      <button class="chip" data-f="업무">업무</button>
+      <button class="chip" data-f="수업">수업</button>
+      <button class="chip" data-f="개인">개인</button>
+      <span class="result-meta" id="resultMeta"></span>
+    </div>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <!-- 업무 탭 -->
+  <section class="panel" id="panel-work">
+    <div class="toolbar">
+      <input type="search" placeholder="업무 목록 안에서 찾기" data-filter="업무">
+      <button class="catbtn" data-cats="업무">분류 관리</button>
+      <button class="addbtn" data-add="업무">+ 관리 항목 추가</button>
+    </div>
+    <div class="filters catchips" data-chips="업무"></div>
+    <div class="list" data-list="업무"></div>
+  </section>
+
+  <!-- 수업 탭 -->
+  <section class="panel" id="panel-class">
+    <div class="toolbar">
+      <input type="search" placeholder="수업 목록 안에서 찾기" data-filter="수업">
+      <button class="catbtn" data-cats="수업">분류 관리</button>
+      <button class="addbtn cls" data-add="수업">+ 관리 항목 추가</button>
+    </div>
+    <div class="filters catchips" data-chips="수업"></div>
+    <div class="list" data-list="수업"></div>
+  </section>
+
+  <!-- 개인 탭 -->
+  <section class="panel" id="panel-personal">
+    <div class="toolbar">
+      <input type="search" placeholder="개인 목록 안에서 찾기" data-filter="개인">
+      <button class="catbtn" data-cats="개인">분류 관리</button>
+      <button class="addbtn per" data-add="개인">+ 관리 항목 추가</button>
+    </div>
+    <div class="filters catchips" data-chips="개인"></div>
+    <div class="list" data-list="개인"></div>
+  </section>
+</main>
+
+<div class="foot">
+  데이터는 인터넷으로 전송되지 않고, 마스터 비밀번호로 암호화된 상태로만 이 기기와 .enc 파일에 저장됩니다. 마스터 비밀번호를 잊으면 복구할 수 없습니다.
+</div>
+
+<!-- 입력/수정 모달 -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h2 id="mTitle">관리 항목 추가</h2>
+    <form id="form" autocomplete="off">
+      <div class="frow">
+        <label>구분</label>
+        <div class="seg">
+          <label class="w"><input type="radio" name="category" value="업무">업무</label>
+          <label class="c"><input type="radio" name="category" value="수업">수업</label>
+          <label class="p"><input type="radio" name="category" value="개인">개인</label>
+        </div>
+      </div>
+      <div class="frow">
+        <label class="lbl-row">분류 <button type="button" class="mini" id="openCats">분류 관리</button></label>
+        <select name="group" id="groupSel"></select>
+      </div>
+      <div class="frow"><label>사이트명 *</label><input name="name" required placeholder="예: 나이스, 업무포털, 네이버"></div>
+      <div class="frow"><label>주소(URL)</label><input name="url" placeholder="예: https://www.neis.go.kr"></div>
+      <div class="frow"><label>아이디</label><input name="username"></div>
+      <div class="frow">
+        <label>비밀번호</label>
+        <div class="pwrow">
+          <input name="password" type="password" id="pwInput">
+          <button type="button" id="pwToggle">보기</button>
+          <button type="button" id="pwGen">자동 생성</button>
+        </div>
+      </div>
+      <div class="frow"><label>메모</label><textarea name="memo" placeholder="인증서 위치, 비밀번호 변경 주기, 2차 인증 등"></textarea></div>
+      <div class="mbtns">
+        <button type="button" class="del" id="mDel">삭제</button>
+        <button type="button" id="mCancel">취소</button>
+        <button type="submit" class="save">저장</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 분류 관리 모달 -->
+<div class="modal-bg" id="catBg">
+  <div class="modal">
+    <h2>분류 관리</h2>
+    <div class="seg">
+      <label class="w"><input type="radio" name="catTab" value="업무" checked>업무 분류</label>
+      <label class="c"><input type="radio" name="catTab" value="수업">수업 분류</label>
+      <label class="p"><input type="radio" name="catTab" value="개인">개인 분류</label>
+    </div>
+    <ul class="catlist" id="catList"></ul>
+    <div class="pwrow">
+      <input id="catInput" placeholder="새 분류 이름 (예: 교육청, 금융)" style="border:1px solid var(--line);border-radius:2px;padding:9px 11px;background:#fffaf0;outline:0">
+      <button type="button" id="catAdd">추가</button>
+    </div>
+    <div class="mbtns"><button type="button" class="save" id="catClose">닫기</button></div>
+  </div>
+</div>
+
+<!-- 잠금 화면 -->
+<div class="lock on" id="lock">
+  <div class="lockbox">
+    <div class="lt"><span class="orn">❧</span>계정관리<span class="orn">☙</span></div>
+
+    <div class="lpane" id="paneStart">
+      <p class="lsub">사이트 계정을 마스터 비밀번호로 암호화하여 보관합니다.</p>
+      <div id="recentWrap"></div>
+      <button class="lbtn pri" id="lsOpen">암호화 파일 열기 (.enc)</button>
+      <button class="lbtn" id="lsNew">새로 만들기</button>
+      <button class="lbtn" id="lsCsv">CSV 가져와서 시작</button>
+      <p class="lerr" id="cryptoErr"></p>
+    </div>
+
+    <form class="lpane" id="paneUnlock" autocomplete="off">
+      <p class="lsub" id="unlockMsg"></p>
+      <input type="password" id="unlockPw" placeholder="마스터 비밀번호" autocomplete="current-password">
+      <button class="lbtn pri" type="submit" id="unlockBtn">잠금 해제</button>
+      <button class="lbtn bio" type="button" id="bioBtn" style="display:none">지문으로 잠금 해제</button>
+      <button class="lbtn" type="button" id="unlockOther">다른 파일 열기</button>
+      <p class="lerr" id="unlockErr"></p>
+    </form>
+
+    <form class="lpane" id="paneBio" autocomplete="off">
+      <p class="lsub">이 기기에서 <b>지문(화면 잠금)</b>으로 열 수 있게 등록합니다.<br>확인을 위해 마스터 비밀번호를 입력하세요.</p>
+      <input type="password" id="bioPw" placeholder="마스터 비밀번호" autocomplete="current-password">
+      <p class="lwarn">마스터 비밀번호는 그대로 유지됩니다. 폰을 바꾸거나 PC에서 열 때는 비밀번호를 사용하세요.</p>
+      <button class="lbtn pri" type="submit" id="bioRegBtn">등록</button>
+      <button class="lbtn" type="button" id="bioCancel">취소</button>
+      <p class="lerr" id="bioErr"></p>
+    </form>
+
+    <form class="lpane" id="paneSetpw" autocomplete="off">
+      <p class="lsub" id="setpwMsg"></p>
+      <input type="password" id="curPw" placeholder="현재 마스터 비밀번호" autocomplete="current-password">
+      <input type="password" id="newPw1" placeholder="새 마스터 비밀번호 (8자 이상)" autocomplete="new-password">
+      <input type="password" id="newPw2" placeholder="새 마스터 비밀번호 확인" autocomplete="new-password">
+      <p class="lwarn">⚠ 마스터 비밀번호를 잊으면 <b>누구도 복구할 수 없습니다.</b><br>종이에 적어 안전한 곳에 보관해 두세요.</p>
+      <button class="lbtn pri" type="submit" id="setpwBtn">설정</button>
+      <button class="lbtn" type="button" id="setpwCancel">취소</button>
+      <p class="lerr" id="setpwErr"></p>
+    </form>
+  </div>
+</div>
+
+<!-- CSV 가져오기 모달 -->
+<div class="modal-bg" id="impBg">
+  <div class="modal">
+    <h2>CSV 가져오기</h2>
+    <p id="impInfo" style="line-height:1.7;margin:0 0 14px"></p>
+    <div class="frow">
+      <label>가져오는 방식</label>
+      <label class="radio-line"><input type="radio" name="impMode" value="add" checked> <b>추가</b> — 지금 목록에 CSV 항목을 더합니다. 구분·사이트명·아이디가 같은 항목은 건너뜁니다.</label>
+      <label class="radio-line"><input type="radio" name="impMode" value="replace"> <b>교체</b> — 지금 목록을 모두 지우고 CSV 내용으로 바꿉니다.</label>
+    </div>
+    <div class="mbtns">
+      <button type="button" id="impCancel">취소</button>
+      <button type="button" class="save" id="impOk">가져오기</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="fileInput" hidden>
+<input type="file" id="csvInput" accept=".csv,text/csv,text/comma-separated-values" hidden>
+<div class="toast" id="toast"></div>
+<div class="drop" id="drop">CSV 파일을 여기에 놓으세요</div>
+
+<script>
+(() => {
+  // ───────── 상태 ─────────
+  const HEADERS = ['구분','분류','사이트명','URL','아이디','비밀번호','메모','수정일'];
+  const KEYS    = ['category','group','name','url','username','password','memo','updated'];
+  const DEFAULT_CATS = {
+    업무: ['교육행정','교육청','복무·인사','연수','학교 홈페이지','기타'],
+    수업: ['교과 수업','평가','학급 운영','에듀테크','수업 자료','기타'],
+    개인: ['금융','포털·메일','쇼핑','공공기관','SNS','기타']
+  };
+  const CATS = ['업무','수업','개인'];
+  const BADGE = {업무:'work', 수업:'class', 개인:'personal'};
+  const copyDefaults = () => ({ 업무:[...DEFAULT_CATS.업무], 수업:[...DEFAULT_CATS.수업], 개인:[...DEFAULT_CATS.개인] });
+  const normCat = v => /개인|personal|private/i.test(v) ? '개인' : /수업|class|lesson/i.test(v) ? '수업' : '업무';
+  let cats = copyDefaults();
+  const listGroup = {업무:'all', 수업:'all', 개인:'all'};
+  let items = [];
+  let fileHandle = null;
+  let fileName = '';
+  let dirty = false;
+  let searchFilter = 'all';
+  let editingId = null;
+  const listFilter = {업무:'', 수업:'', 개인:''};
+  const sortState = {업무:{key:'name',asc:true}, 수업:{key:'name',asc:true}, 개인:{key:'name',asc:true}};
+  const revealed = new Set();
+  let seq = 1;
+  const hasFS = 'showOpenFilePicker' in window;
+
+  const $ = s => document.querySelector(s);
+  const $$ = s => [...document.querySelectorAll(s)];
+
+  // ───────── CSV ─────────
+  function parseCSV(text) {
+    if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+    const rows = []; let row = []; let f = ''; let q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) {
+        if (c === '"') { if (text[i+1] === '"') { f += '"'; i++; } else q = false; }
+        else f += c;
+      } else if (c === '"') q = true;
+      else if (c === ',') { row.push(f); f = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i+1] === '\n') i++;
+        row.push(f); rows.push(row); row = []; f = '';
+      } else f += c;
+    }
+    if (f !== '' || row.length) { row.push(f); rows.push(row); }
+    return rows.filter(r => r.some(v => v.trim() !== ''));
+  }
+  const esc = v => { v = String(v ?? ''); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v; };
+  function toCSV() {
+    const lines = [HEADERS.join(',')];
+    const sorted = [...items].sort((a,b) => CATS.indexOf(a.category) - CATS.indexOf(b.category) || (a.group||'').localeCompare(b.group||'','ko') || a.name.localeCompare(b.name,'ko'));
+    for (const it of sorted) lines.push(KEYS.map(k => esc(it[k])).join(','));
+    // 분류 목록 (등록 순서 유지) — 구분 칸이 '#분류-업무', '#분류-수업', '#분류-개인'인 행
+    for (const c of CATS)
+      for (const g of cats[c]) lines.push(KEYS.map(k => k === 'category' ? '#분류-' + c : k === 'group' ? esc(g) : '').join(','));
+    return '﻿' + lines.join('\r\n') + '\r\n';
+  }
+  const ALIASES = {
+    category:['구분','category','type','탭'],
+    group:['분류','카테고리','그룹','group'],
+    name:['사이트명','사이트','이름','name','site','title'],
+    url:['url','주소','링크','link','사이트주소'],
+    username:['아이디','id','username','user','계정','login'],
+    password:['비밀번호','비번','password','pw','pass'],
+    memo:['메모','비고','note','notes','memo'],
+    updated:['수정일','updated','date','날짜']
+  };
+  function rowsToItems(rows) {
+    if (!rows.length) return [];
+    const head = rows[0].map(h => h.trim().toLowerCase());
+    const idx = {};
+    for (const k of KEYS) idx[k] = head.findIndex(h => ALIASES[k].includes(h));
+    const hasHeader = Object.values(idx).some(i => i >= 0);
+    if (!hasHeader) KEYS.forEach((k,i) => idx[k] = i);
+    const out = [];
+    const found = {업무:[], 수업:[], 개인:[]};
+    let hasCatRows = false;
+    for (const r of rows.slice(hasHeader ? 1 : 0)) {
+      const it = { id: seq++ };
+      for (const k of KEYS) it[k] = idx[k] >= 0 ? (r[idx[k]] ?? '').trim() : '';
+      if (it.category.startsWith('#분류')) {            // 분류 목록 행
+        hasCatRows = true;
+        const c = normCat(it.category.replace('#분류', ''));
+        if (it.group && !found[c].includes(it.group)) found[c].push(it.group);
+        continue;
+      }
+      it.category = normCat(it.category);
+      if (it.name || it.url || it.username) out.push(it);
+    }
+    // 구분별로 분류 행이 하나도 없으면(이전 버전 파일 등) 기본 분류로 채움
+    const defs = copyDefaults();
+    cats = {};
+    for (const c of CATS) {
+      const usesGroups = out.some(it => it.category === c && it.group);
+      cats[c] = found[c].length ? found[c] : (usesGroups ? [] : defs[c]);   // 분류를 이미 쓰는 파일이면 기본 분류를 섞지 않음
+    }
+    for (const it of out)                               // 항목에 쓰였지만 목록에 없는 분류는 자동 등록
+      if (it.group && !cats[it.category].includes(it.group)) cats[it.category].push(it.group);
+    return out;
+  }
+  async function decodeFile(file) {
+    const buf = await file.arrayBuffer();
+    let text = new TextDecoder('utf-8').decode(buf);
+    if (text.includes('�')) {           // 엑셀에서 저장한 CP949 파일 대응
+      try { text = new TextDecoder('euc-kr').decode(buf); } catch {}
+    }
+    return text;
+  }
+
+  // ───────── 암호화 ─────────
+  // 저장 파일(.enc) = JSON { format:'encrypted-csv', kdf, iter, salt, iv, data }
+  // data = CSV 전체를 AES-256-GCM 으로 암호화한 값, 키는 마스터 비밀번호에서 PBKDF2(SHA-256)로 유도
+  const ITER = 600000;
+  const cryptoOK = !!(window.crypto && crypto.subtle && crypto.getRandomValues);
+  const te = new TextEncoder(), td = new TextDecoder();
+  let key = null, salt = null, iterCur = ITER, verifier = null;   // verifier: 현재 비밀번호 확인용
+  let lockedBlob = null, lockedDirty = false;
+  let pendingOpen = null;        // 열려는 암호화 파일 {json, handle, name}
+  let setpwMode = '', setpwAfter = null, lockReturn = null;
+  let vaultId = null;            // 이 데이터의 고유 ID (기기 저장소 덮어쓰기 방지용)
+  let bioOK = false;             // 이 기기·브라우저에서 지문 잠금 해제 가능 여부
+  const randId = () => b64(crypto.getRandomValues(new Uint8Array(12)));
+  const nowStr = () => { const d = new Date(); return today() + ' ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); };
+
+  const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+  const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  async function deriveKey(pw, sl, iter) {
+    const base = await crypto.subtle.importKey('raw', te.encode(pw), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name:'PBKDF2', salt:sl, iterations:iter, hash:'SHA-256' }, base,
+      { name:'AES-GCM', length:256 }, false, ['encrypt','decrypt']);
+  }
+  async function aesEnc(k, text) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name:'AES-GCM', iv }, k, te.encode(text)));
+    return { iv: b64(iv), data: b64(ct) };
+  }
+  const aesDec = async (k, o) => td.decode(await crypto.subtle.decrypt({ name:'AES-GCM', iv: unb64(o.iv) }, k, unb64(o.data)));
+  async function setKey(k, sl, iter) { key = k; salt = sl; iterCur = iter; verifier = await aesEnc(k, 'ok'); }
+  async function encryptAll() {
+    if (!vaultId) vaultId = randId();
+    const c = await aesEnc(key, toCSV());
+    return JSON.stringify({ app:'계정관리', format:'encrypted-csv', v:1, id:vaultId, kdf:'PBKDF2-SHA256', iter:iterCur, salt:b64(salt), ...c });
+  }
+  async function decryptJson(json, pw) {
+    const o = JSON.parse(json);
+    const sl = unb64(o.salt), k = await deriveKey(pw, sl, o.iter);
+    const text = await aesDec(k, o);              // 비밀번호가 틀리면 여기서 오류
+    return { text, k, sl, iter: o.iter, id: o.id || null };
+  }
+  function isEncrypted(text) { try { const o = JSON.parse(text); return !!(o && o.format === 'encrypted-csv' && o.data); } catch { return false; } }
+
+  // ───────── 잠금 화면 ─────────
+  const isLocked = () => $('#lock').classList.contains('on');
+  function showPane(id, focusSel) {
+    $('#lock').classList.add('on');
+    $$('.lpane').forEach(p => p.classList.toggle('on', p.id === id));
+    $$('.lerr').forEach(e => { if (e.id !== 'cryptoErr') e.textContent = ''; });
+    closeMenu();
+    if (focusSel) setTimeout(() => $(focusSel).focus(), 30);
+  }
+  const hideLock = () => $('#lock').classList.remove('on');
+  async function showStart(menu) {
+    pendingOpen = null; lockReturn = null;
+    const v = cryptoOK ? await vaultGet() : null;
+    if (v && !menu) {
+      pendingOpen = { json: v.json, handle: null, name: v.name, fromVault: true };
+      showUnlock(`이 기기에 저장된 계정관리를 엽니다.<br><span style="font-size:12px">마지막 저장 ${html(v.savedAt || '')}</span>`);
+      return;
+    }
+    showPane('paneStart'); renderRecent(v);
+  }
+  function showUnlock(msg) {
+    $('#unlockMsg').innerHTML = msg; $('#unlockPw').value = '';
+    $('#bioBtn').style.display = bioOK && bioSaved() ? '' : 'none';
+    $('#unlockOther').textContent = pendingOpen && pendingOpen.fromVault ? '다른 방법으로 시작' : (pendingOpen && lockReturn === 'app' ? '취소' : '다른 파일 열기');
+    showPane('paneUnlock', bioOK && bioSaved() ? null : '#unlockPw');
+  }
+  function showSetpw(mode, after) {
+    setpwMode = mode; setpwAfter = after || null;
+    $('#curPw').style.display = mode === 'change' ? '' : 'none';
+    ['curPw','newPw1','newPw2'].forEach(i => $('#' + i).value = '');
+    $('#setpwMsg').innerHTML = {
+      new: '새 파일에 사용할 <b>마스터 비밀번호</b>를 정하세요.',
+      save: '저장하기 전에 이 파일의 <b>마스터 비밀번호</b>를 정하세요.',
+      change: '<b>마스터 비밀번호</b>를 바꿉니다. 바꾼 뒤 저장해야 파일에 적용됩니다.'
+    }[mode];
+    $('#setpwBtn').textContent = mode === 'change' ? '변경' : '설정';
+    showPane('paneSetpw', mode === 'change' ? '#curPw' : '#newPw1');
+  }
+  function busy(btn, on, label) { btn.disabled = on; if (on) { btn.dataset.t = btn.textContent; btn.textContent = label; } else if (btn.dataset.t) btn.textContent = btn.dataset.t; }
+
+  function clearData() {
+    items = []; cats = copyDefaults(); revealed.clear();
+    CATS.forEach(c => { listGroup[c] = 'all'; listFilter[c] = ''; });
+    $$('[data-filter]').forEach(i => i.value = ''); $('#q').value = '';
+    closeModal(); closeCats(); $('#impBg').classList.remove('on');
+    renderAll();
+  }
+  function loadCsvText(text) {
+    items = rowsToItems(parseCSV(text));
+    CATS.forEach(c => listGroup[c] = 'all');
+    revealed.clear();
+  }
+
+  // 잠금: 현재 내용을 메모리에서 암호화해 두고 화면·메모리의 평문을 지움
+  async function lockNow(auto) {
+    if (isLocked()) return;
+    if (!key) { if (!auto) toast('먼저 저장해서 마스터 비밀번호를 정해야 잠글 수 있습니다'); return; }
+    lockedBlob = await encryptAll(); lockedDirty = dirty;
+    clearData(); key = null; verifier = null;
+    showUnlock(`${auto ? '오래 사용하지 않아 자동으로 잠겼습니다.<br>' : ''}<b>${html(fileName || '새 파일')}</b> 잠금 해제`);
+  }
+
+  // ───────── 파일 열기/저장 ─────────
+  let pickPurpose = 'open';
+  async function pickFile(purpose) {
+    pickPurpose = purpose;
+    if (hasFS) {
+      try {
+        const [h] = await window.showOpenFilePicker({ types:[{ description:'계정관리 암호화 파일', accept:{ 'application/octet-stream':['.enc'] } }] });
+        await handlePicked(await h.getFile(), h, purpose);
+      } catch (e) { if (e.name !== 'AbortError') toast('파일을 열 수 없습니다: ' + e.message); }
+    } else $('#fileInput').click();
+  }
+  async function handlePicked(file, handle, purpose) {
+    const text = await decodeFile(file);
+    if (isEncrypted(text)) {
+      if (purpose !== 'start' && !confirmDiscard()) return;
+      lockReturn = isLocked() ? null : 'app';
+      pendingOpen = { json: text, handle, name: file.name };
+      showUnlock(`<b>${html(file.name)}</b> 의 마스터 비밀번호를 입력하세요.`);
+    } else if (purpose === 'start') {           // 처음 화면에서 CSV로 시작
+      loadCsvText(text);
+      key = null; salt = null; verifier = null; fileHandle = null; fileName = ''; vaultId = randId();
+      setDirty(items.length > 0); hideLock(); renderAll();
+      setTimeout(() => alert(`CSV에서 ${items.length}개 항목을 불러왔습니다.\n\n[저장]을 누르면 마스터 비밀번호를 정하고 암호화 파일(.enc)로 저장합니다.\n저장한 뒤에는 원본 CSV 파일을 삭제하세요. (CSV는 암호화되어 있지 않습니다)`), 50);
+    } else {                                     // 사용 중에 CSV를 고른 경우 → 가져오기
+      openImport(text, file.name);
+    }
+  }
+  $('#unlockOther').onclick = () => {
+    if (pendingOpen && lockReturn === 'app') { pendingOpen = null; hideLock(); }
+    else if (pendingOpen && pendingOpen.fromVault) showStart(true);
+    else if (lockedBlob) pickFile('open');
+    else showStart();
+  };
+  async function doUnlock(pw) {               // 성공하면 true
+    try {
+      const src = pendingOpen ? pendingOpen.json : lockedBlob;
+      if (!src) return false;
+      const r = await decryptJson(src, pw);
+      loadCsvText(r.text); await setKey(r.k, r.sl, r.iter);
+      if (pendingOpen) {
+        vaultId = pendingOpen.fromVault ? r.id : (r.id || null);
+        fileHandle = pendingOpen.handle || null;
+        fileName = pendingOpen.fromVault ? (hasFS ? '' : '이 기기 저장소') : pendingOpen.name;
+        if (pendingOpen.fromVault && hasFS) {           // PC: 마지막으로 저장한 파일 위치를 이어서 사용
+          const h = await idbGet('lastHandle');
+          if (h && h.name === pendingOpen.name) { fileHandle = h; fileName = h.name; }
+        }
+        if (fileHandle) idbSet('lastHandle', fileHandle);
+        pendingOpen = null; lockedBlob = null; setDirty(false);
+        toast(`${items.length}개 항목을 불러왔습니다`);
+      } else { lockedBlob = null; setDirty(lockedDirty); }
+      $('#unlockPw').value = ''; hideLock(); renderAll(); lastAct = Date.now();
+      setTimeout(() => autoBackup(false), 600);   // 전날 변경 후 백업하지 못한 내용이 있으면 백업
+      return true;
+    } catch { return false; }
+  }
+  $('#paneUnlock').addEventListener('submit', async e => {
+    e.preventDefault();
+    const pw = $('#unlockPw').value; if (!pw) return;
+    const btn = $('#unlockBtn'); busy(btn, true, '확인 중…');
+    const ok = await doUnlock(pw);
+    busy(btn, false);
+    if (!ok) { $('#unlockErr').textContent = '비밀번호가 맞지 않거나 파일이 손상되었습니다.'; $('#unlockPw').select(); }
+  });
+  $('#bioBtn').onclick = async () => {
+    const btn = $('#bioBtn'); $('#unlockErr').textContent = '';
+    let pw;
+    try { pw = await bioPassword(); }
+    catch (e) {
+      $('#unlockErr').textContent = e && e.name === 'NotAllowedError' ? '지문 인증이 취소되었습니다. 다시 누르거나 비밀번호를 입력하세요.' : '지문 잠금 해제를 사용할 수 없습니다. 비밀번호를 입력하세요.';
+      return;
+    }
+    busy(btn, true, '여는 중…');
+    const ok = await doUnlock(pw);
+    busy(btn, false);
+    if (!ok) $('#unlockErr').textContent = '등록된 지문 정보가 이 데이터의 비밀번호와 맞지 않습니다. 마스터 비밀번호를 입력하세요.';
+  };
+  $('#paneSetpw').addEventListener('submit', async e => {
+    e.preventDefault();
+    const p1 = $('#newPw1').value, p2 = $('#newPw2').value, err = $('#setpwErr');
+    if (p1.length < 8) return err.textContent = '8자 이상으로 정하세요.';
+    if (p1 !== p2) return err.textContent = '두 비밀번호가 서로 다릅니다.';
+    const btn = $('#setpwBtn'); busy(btn, true, '처리 중…');
+    try {
+      if (setpwMode === 'change') {
+        try { const k = await deriveKey($('#curPw').value, salt, iterCur); await aesDec(k, verifier); }
+        catch { err.textContent = '현재 마스터 비밀번호가 맞지 않습니다.'; return; }
+      }
+      const sl = crypto.getRandomValues(new Uint8Array(16));
+      await setKey(await deriveKey(p1, sl, ITER), sl, ITER);
+      ['curPw','newPw1','newPw2'].forEach(i => $('#' + i).value = '');
+      if (setpwMode === 'new') {
+        clearData(); fileHandle = null; fileName = ''; vaultId = randId(); setDirty(false);
+        hideLock(); toast('새 파일을 만들었습니다. 항목을 추가한 뒤 저장하세요');
+      } else if (setpwMode === 'change') {
+        const hadBio = bioSaved(); bioRemove();
+        setDirty(true); hideLock();
+        toast('비밀번호를 바꿨습니다. [저장]을 눌러 적용하세요' + (hadBio ? ' (지문은 다시 등록해야 합니다)' : ''));
+      } else { hideLock(); if (setpwAfter) setpwAfter(); }
+    } finally { busy(btn, false); }
+  });
+  $('#setpwCancel').onclick = () => { if (setpwMode === 'new' && lockReturn !== 'app') showStart(); else hideLock(); };
+
+  async function save(asNew = false) {
+    if (isLocked()) return;
+    if (!key) { lockReturn = 'app'; showSetpw('save', () => save(asNew)); return; }
+    const changed = dirty;                     // 이번 저장에 변경 내용이 있었는지
+    let json = null;
+    try {
+      json = await encryptAll();
+      const blob = new Blob([json], { type:'application/octet-stream' });
+      const v = await vaultGet();
+      if (v && v.id && v.id !== vaultId &&
+          !confirm('이 기기에는 다른 계정관리 데이터가 저장되어 있습니다.\n저장하면 그 데이터를 지금 내용으로 덮어씁니다. (필요하면 먼저 그 데이터를 열어 백업하세요)\n\n계속할까요?')) return;
+      await vaultSet({ json, id: vaultId, name: fileName || '계정관리', savedAt: nowStr() });
+      if (!hasFS && !asNew) {                    // 휴대폰: 이 기기 저장소에만 저장
+        if (!fileName) fileName = '이 기기 저장소';
+        setDirty(false); toast('이 기기에 암호화하여 저장했습니다');
+        await autoBackup(changed, json, '저장했습니다 · ');
+        return;
+      }
+      if (hasFS) {
+        if (!fileHandle || asNew) {
+          fileHandle = await window.showSaveFilePicker({
+            suggestedName: (fileName || '계정관리').replace(/\.(csv|enc)$/i, '') + '.enc',
+            types:[{ description:'계정관리 암호화 파일', accept:{ 'application/octet-stream':['.enc'] } }]
+          });
+          fileName = fileHandle.name; idbSet('lastHandle', fileHandle);
+        }
+        if ((await fileHandle.queryPermission({mode:'readwrite'})) !== 'granted' &&
+            (await fileHandle.requestPermission({mode:'readwrite'})) !== 'granted') { toast('파일 쓰기 권한이 필요합니다'); return; }
+        const w = await fileHandle.createWritable(); await w.write(blob); await w.close();
+        setDirty(false); toast(`'${fileName}' 에 암호화하여 저장했습니다`);
+        await autoBackup(changed, json, '저장했습니다 · ');
+      } else {
+        await writeBackup(json, false); markBackedUp();
+        setDirty(false);
+      }
+    } catch (e) {
+      if (e.name === 'AbortError') {
+        setDirty(false); toast('이 기기에는 저장했습니다 (파일 저장은 취소됨)');
+        if (json) await autoBackup(changed, json, '이 기기에 저장 · ');
+      }
+      else toast('저장 실패: ' + e.message);
+    }
+  }
+  function download(blob, name) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  function confirmDiscard() {
+    return !dirty || confirm('저장하지 않은 변경 사항이 있습니다. 계속하면 사라집니다. 계속할까요?');
+  }
+  function setDirty(v) {
+    dirty = v;
+    $('#dirty').classList.toggle('on', v);
+    $('#encBadge').classList.toggle('on', !!key);
+    $('#fileName').textContent = fileName || (items.length || key ? '(새 파일 – 아직 저장 안 함)' : '(열린 파일 없음)');
+    document.title = (v ? '● ' : '') + '계정관리';
+  }
+
+  // ───────── CSV 가져오기 / 내보내기 ─────────
+  let impData = null;
+  function pickCsv() { $('#csvInput').click(); }
+  function openImport(text, name) {
+    const keep = cats;                      // rowsToItems 가 분류 목록을 바꾸므로 보관 후 복원
+    const list = rowsToItems(parseCSV(text));
+    impData = { list, cats: cats, name }; cats = keep;
+    if (!list.length) { impData = null; return alert(`'${name}' 에서 가져올 항목을 찾지 못했습니다.`); }
+    const by = c => list.filter(i => i.category === c).length;
+    $('#impInfo').innerHTML = `<b>${html(name)}</b> 에서 <b>${list.length}개</b> 항목을 찾았습니다.<br>
+      <span style="color:var(--sub);font-size:13px">업무 ${by('업무')} · 수업 ${by('수업')} · 개인 ${by('개인')} / 지금 목록 ${items.length}개</span>`;
+    document.querySelector('[name=impMode][value=add]').checked = true;
+    $('#impBg').classList.add('on');
+  }
+  $('#impCancel').onclick = () => { impData = null; $('#impBg').classList.remove('on'); };
+  $('#impOk').onclick = () => {
+    if (!impData) return;
+    const mode = document.querySelector('[name=impMode]:checked').value;
+    let added = 0, skipped = 0;
+    if (mode === 'replace') {
+      if (!confirm(`지금 목록 ${items.length}개를 모두 지우고 CSV의 ${impData.list.length}개로 바꿀까요?`)) return;
+      items = impData.list; cats = impData.cats; added = items.length;
+      CATS.forEach(c => listGroup[c] = 'all');
+    } else {
+      const k = it => [it.category, it.name.trim().toLowerCase(), (it.username || '').trim().toLowerCase()].join('|');
+      const have = new Set(items.map(k));
+      for (const it of impData.list) {
+        if (have.has(k(it))) { skipped++; continue; }
+        items.push(it); have.add(k(it)); added++;
+        if (it.group && !cats[it.category].includes(it.group)) cats[it.category].push(it.group);
+      }
+    }
+    impData = null; $('#impBg').classList.remove('on');
+    setDirty(true); renderAll();
+    setTimeout(() => alert(`${added}개 항목을 가져왔습니다.${skipped ? `\n중복 ${skipped}개는 건너뛰었습니다.` : ''}\n\n[저장]을 눌러야 암호화 파일에 반영됩니다.\n가져온 원본 CSV 파일은 암호화되어 있지 않으니 삭제하세요.`), 50);
+  };
+  function exportCsv() {
+    if (!items.length) return toast('내보낼 항목이 없습니다');
+    if (!confirm('CSV 파일은 암호화되지 않아 비밀번호가 그대로 보입니다.\n엑셀 편집 등 꼭 필요할 때만 사용하고, 쓴 뒤에는 바로 삭제하세요.\n\n내보낼까요?')) return;
+    download(new Blob([toCSV()], { type:'text/csv;charset=utf-8' }), `계정관리_내보내기_${today()}.csv`);
+    toast('CSV 파일로 내보냈습니다 — 사용 후 삭제하세요');
+  }
+
+  // ───────── 이 기기 저장소 (IndexedDB, 암호화된 상태로만 보관) ─────────
+  const vaultGet = () => idbGet('vault');
+  const vaultSet = v => idbSet2('vault', v);
+  // ───────── 백업 / 자동 백업 ─────────
+  // 자동 백업: 변경 내용을 저장할 때 백업 파일(.enc, 암호화됨)을 만듭니다.
+  //  - 하루 한 번(기본): 그날 첫 변경 저장 때 백업. 이미 백업한 날 이후의 변경은 다음 날 저장하거나 앱을 열 때 백업.
+  //  - 저장할 때마다: 변경 내용을 저장할 때마다 백업.
+  // 휴대폰은 '다운로드' 폴더로, PC는 지정한 백업 폴더(없으면 다운로드)로 저장합니다.
+  const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+  const AB_OPTS = ['daily', 'always', 'off'];
+  const AB_LABEL = { daily:'하루 한 번', always:'저장할 때마다', off:'끄기' };
+  let abMode = AB_OPTS.includes(lsGet('autoBackup')) ? lsGet('autoBackup') : 'daily';
+  function abLabel() {
+    $('#mAutoBackup').textContent = '자동 백업: ' + AB_LABEL[abMode];
+    const last = lsGet('lastBackupDate');
+    $('#mAutoBackup').title = last ? '마지막 백업 ' + last : '아직 백업 없음';
+  }
+  const backupName = () => `계정관리_백업_${today()}.enc`;
+  function markBackedUp() { lsSet('lastBackupDate', today()); lsSet('backupPending', '0'); abLabel(); }
+  async function writeBackup(json, auto, prefix = '') {
+    const name = backupName();
+    const blob = new Blob([json], { type:'application/octet-stream' });
+    if ('showDirectoryPicker' in window) {           // PC: 백업 폴더가 지정되어 있으면 그 폴더에 저장(같은 날은 덮어씀)
+      const dir = await idbGet('backupDir');
+      if (dir) {
+        try {
+          if ((await dir.queryPermission({ mode:'readwrite' })) !== 'granted' &&
+              (await dir.requestPermission({ mode:'readwrite' })) !== 'granted') throw new Error('perm');
+          const fh = await dir.getFileHandle(name, { create:true });
+          const w = await fh.createWritable(); await w.write(blob); await w.close();
+          toast(`${prefix}${auto ? '자동 백업' : '백업'} 완료: ${dir.name} 폴더 / ${name}`);
+          return true;
+        } catch { /* 권한이 없으면 다운로드로 */ }
+      }
+    }
+    download(blob, name);
+    toast(`${prefix}${auto ? '자동 백업' : '백업'} 파일을 내려받았습니다 (${name})`);
+    return true;
+  }
+  async function autoBackup(changed, json, prefix = '') {
+    if (!key || abMode === 'off') return;
+    if (changed) lsSet('backupPending', '1');
+    if (lsGet('backupPending') !== '1') return;                       // 마지막 백업 이후 변경 없음
+    if (abMode === 'daily' && lsGet('lastBackupDate') === today()) return;   // 오늘 이미 백업함
+    try { if (await writeBackup(json || await encryptAll(), true, prefix)) markBackedUp(); } catch {}
+  }
+  async function backupDownload() {
+    if (!key) return save(false);
+    await writeBackup(await encryptAll(), false); markBackedUp();
+  }
+  async function pickBackupDir() {
+    try {
+      const dir = await window.showDirectoryPicker({ id:'account-backup', mode:'readwrite' });
+      await idbSet2('backupDir', dir);
+      toast(`백업 폴더를 '${dir.name}'(으)로 정했습니다`);
+    } catch (e) { if (e.name !== 'AbortError') toast('폴더를 지정하지 못했습니다'); }
+  }
+  async function wipeDevice() {
+    if (!confirm('이 기기(브라우저)에 저장된 계정관리 데이터와 지문 등록 정보를 지웁니다.\n백업 파일이나 PC의 .enc 파일은 지워지지 않습니다.\n\n계속할까요?')) return;
+    if (!confirm('정말 지울까요? 백업이 없으면 되돌릴 수 없습니다.')) return;
+    await idbDel('vault'); await idbDel('lastHandle'); await idbDel('backupDir'); bioRemove();
+    ['lastBackupDate','backupPending'].forEach(k => { try { localStorage.removeItem(k); } catch {} });
+    dirty = false; lockedBlob = null; key = null; verifier = null; vaultId = null; fileHandle = null; fileName = '';
+    clearData(); setDirty(false); showStart(true); toast('이 기기의 데이터를 지웠습니다');
+  }
+
+  // ───────── 지문 잠금 해제 (패스키 + PRF) ─────────
+  // 지문 인증을 통과하면 패스키가 고정된 비밀값(PRF)을 돌려주고, 그 값으로 암호화해 둔 마스터 비밀번호를 풉니다.
+  // 비밀값 자체는 어디에도 저장되지 않으므로, 지문 없이 저장된 정보만으로는 비밀번호를 알 수 없습니다.
+  const bioSaved = () => { try { return !!localStorage.getItem('bio'); } catch { return false; } };
+  const bioRemove = () => { try { localStorage.removeItem('bio'); } catch {} updateBioMenu(); };
+  async function bioCheck() {
+    try {
+      const secure = window.isSecureContext && (location.protocol === 'https:' || location.hostname === 'localhost');
+      bioOK = !!(secure && cryptoOK && window.PublicKeyCredential &&
+        await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable());
+    } catch { bioOK = false; }
+    updateBioMenu();
+  }
+  function updateBioMenu() {
+    const m = $('#mBio'); if (!m) return;
+    m.style.display = bioOK ? '' : 'none';
+    m.textContent = bioSaved() ? '지문 잠금 해제 삭제' : '지문 잠금 해제 등록';
+  }
+  async function prfKey(buf) {
+    const base = await crypto.subtle.importKey('raw', buf, 'HKDF', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name:'HKDF', hash:'SHA-256', salt:new Uint8Array(32), info:te.encode('계정관리-지문잠금해제') },
+      base, { name:'AES-GCM', length:256 }, false, ['encrypt','decrypt']);
+  }
+  async function bioPrf(credId, prfSalt) {
+    const a = await navigator.credentials.get({ publicKey: {
+      challenge: crypto.getRandomValues(new Uint8Array(32)),
+      allowCredentials: [{ type:'public-key', id: credId }],
+      userVerification: 'required', timeout: 60000,
+      extensions: { prf: { eval: { first: prfSalt } } } } });
+    const r = a.getClientExtensionResults().prf;
+    if (!r || !r.results || !r.results.first) { const e = new Error('이 기기는 지문 키 기능(PRF)을 지원하지 않습니다'); e.name = 'NoPRF'; throw e; }
+    return r.results.first;
+  }
+  async function bioRegister(pw) {
+    const prfSalt = crypto.getRandomValues(new Uint8Array(32));
+    const cred = await navigator.credentials.create({ publicKey: {
+      rp: { name: '계정관리' },
+      user: { id: crypto.getRandomValues(new Uint8Array(16)), name: '계정관리 잠금 해제', displayName: '계정관리' },
+      challenge: crypto.getRandomValues(new Uint8Array(32)),
+      pubKeyCredParams: [{ type:'public-key', alg:-7 }, { type:'public-key', alg:-257 }],
+      authenticatorSelection: { authenticatorAttachment:'platform', residentKey:'preferred', userVerification:'required' },
+      timeout: 60000, extensions: { prf: { eval: { first: prfSalt } } } } });
+    const ext = cred.getClientExtensionResults();
+    if (!ext.prf || ext.prf.enabled === false) { const e = new Error('NoPRF'); e.name = 'NoPRF'; throw e; }
+    const credId = new Uint8Array(cred.rawId);
+    let out = ext.prf.results && ext.prf.results.first;
+    if (!out) out = await bioPrf(credId, prfSalt);       // 등록 때 값을 주지 않는 기기는 한 번 더 인증
+    const c = await aesEnc(await prfKey(out), pw);
+    localStorage.setItem('bio', JSON.stringify({ cred: b64(credId), salt: b64(prfSalt), ...c, at: today() }));
+    updateBioMenu();
+  }
+  async function bioPassword() {
+    const b = JSON.parse(localStorage.getItem('bio'));
+    const out = await bioPrf(unb64(b.cred), unb64(b.salt));
+    return aesDec(await prfKey(out), b);
+  }
+  function showBioReg() { lockReturn = 'app'; $('#bioPw').value = ''; showPane('paneBio', '#bioPw'); }
+  $('#bioCancel').onclick = hideLock;
+  $('#paneBio').addEventListener('submit', async e => {
+    e.preventDefault();
+    const pw = $('#bioPw').value, err = $('#bioErr'), btn = $('#bioRegBtn');
+    busy(btn, true, '확인 중…');
+    try {
+      try { await aesDec(await deriveKey(pw, salt, iterCur), verifier); }
+      catch { err.textContent = '마스터 비밀번호가 맞지 않습니다.'; return; }
+      btn.textContent = '지문을 인증하세요…';
+      await bioRegister(pw);
+      $('#bioPw').value = ''; hideLock();
+      toast('지문 잠금 해제를 등록했습니다. 다음부터 지문으로 열 수 있습니다');
+    } catch (ex) {
+      err.textContent = ex.name === 'NotAllowedError' ? '지문 인증이 취소되었거나 시간이 지났습니다.'
+        : ex.name === 'NoPRF' ? '이 기기(또는 패스키 저장소)는 지문으로 암호를 푸는 기능을 지원하지 않습니다. 비밀번호를 사용하세요.'
+        : ex.name === 'InvalidStateError' ? '이미 등록된 패스키가 있습니다. 다시 시도하세요.'
+        : '등록하지 못했습니다: ' + (ex.message || ex.name);
+    } finally { busy(btn, false); }
+  });
+
+  // ───────── 최근 파일 (IndexedDB에 파일 위치만 기억, 내용은 저장하지 않음) ─────────
+  function idb() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('site-account-manager', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+  }
+  async function idbSet(k, v) { try { const db = await idb(); db.transaction('kv','readwrite').objectStore('kv').put(v, k); } catch {} }
+  async function idbDel(k) { try { const db = await idb(); await new Promise(res => { const t = db.transaction('kv','readwrite'); t.objectStore('kv').delete(k); t.oncomplete = res; t.onerror = res; }); } catch {} }
+  async function idbSet2(k, v) { const db = await idb(); return new Promise((res, rej) => { const t = db.transaction('kv','readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+  async function idbGet(k) {
+    try { const db = await idb();
+      return await new Promise(res => { const r = db.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => res(r.result); r.onerror = () => res(null); });
+    } catch { return null; }
+  }
+  async function renderRecent(v) {
+    const box = $('#recentWrap'); box.innerHTML = '';
+    if (!cryptoOK) return;
+    if (v) {
+      const vb = document.createElement('button');
+      vb.className = 'lbtn recent'; vb.type = 'button'; vb.textContent = `이 기기에 저장된 데이터 열기 (${v.savedAt || ''})`;
+      vb.onclick = () => showStart(false);
+      box.appendChild(vb);
+    }
+    if (!hasFS) return;
+    const h = await idbGet('lastHandle');
+    if (!h || !/\.enc$/i.test(h.name)) return;
+    const b = document.createElement('button');
+    b.className = 'lbtn recent'; b.type = 'button'; b.textContent = `최근 파일: ${h.name}`;
+    b.onclick = async () => {
+      try {
+        if ((await h.requestPermission({mode:'readwrite'})) !== 'granted') return toast('권한이 거부되었습니다');
+        await handlePicked(await h.getFile(), h, 'start');
+      } catch { toast('파일을 찾을 수 없습니다. [암호화 파일 열기]로 다시 선택하세요'); box.innerHTML = ''; }
+    };
+    box.appendChild(b);
+  }
+
+  // ───────── 자동 잠금 ─────────
+  const AUTO_OPTS = [1, 3, 5, 10, 30, 0];
+  let autoMin = 5; try { const v = +localStorage.getItem('autolockMin'); if (AUTO_OPTS.includes(v) && localStorage.getItem('autolockMin') !== null) autoMin = v; } catch {}
+  let lastAct = Date.now();
+  const autoLabel = () => $('#mAutolock').textContent = '자동 잠금: ' + (autoMin ? autoMin + '분' : '끄기');
+  ['pointerdown','keydown','touchstart','wheel'].forEach(ev => window.addEventListener(ev, () => lastAct = Date.now(), { passive:true }));
+  function checkIdle() { if (autoMin && key && !isLocked() && Date.now() - lastAct > autoMin * 60000) lockNow(true); }
+  setInterval(checkIdle, 10000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkIdle(); });
+
+  // ───────── 메뉴 ─────────
+  const closeMenu = () => $('#menu').classList.remove('on');
+  $('#btnMenu').onclick = e => { e.stopPropagation(); $('#menu').classList.toggle('on'); };
+  document.addEventListener('click', e => { if (!e.target.closest('.menuwrap')) closeMenu(); });
+  $('#menu').addEventListener('click', e => {
+    const b = e.target.closest('[data-m]'); if (!b) return;
+    const m = b.dataset.m;
+    if (m !== 'autolock' && m !== 'autobackup') closeMenu();
+    if (m === 'new') { if (confirmDiscard()) { lockReturn = 'app'; showSetpw('new'); } }
+    else if (m === 'open') pickFile('open');
+    else if (m === 'saveas') save(true);
+    else if (m === 'backup') backupDownload();
+    else if (m === 'bdir') pickBackupDir();
+    else if (m === 'autobackup') {
+      abMode = AB_OPTS[(AB_OPTS.indexOf(abMode) + 1) % AB_OPTS.length];
+      lsSet('autoBackup', abMode); abLabel();
+    }
+    else if (m === 'wipe') wipeDevice();
+    else if (m === 'bio') {
+      if (bioSaved()) { if (confirm('이 기기의 지문 잠금 해제 등록을 삭제할까요?\n(휴대폰 설정의 패스키 목록에 남은 "계정관리" 항목은 직접 지워도 됩니다)')) { bioRemove(); toast('지문 잠금 해제를 삭제했습니다'); } }
+      else if (!key) toast('먼저 [저장]을 눌러 마스터 비밀번호를 정하세요');
+      else showBioReg();
+    }
+    else if (m === 'import') pickCsv();
+    else if (m === 'export') exportCsv();
+    else if (m === 'chpw') { if (!key) toast('아직 마스터 비밀번호가 없습니다. [저장]을 누르면 정할 수 있습니다'); else { lockReturn = 'app'; showSetpw('change'); } }
+    else if (m === 'autolock') {
+      autoMin = AUTO_OPTS[(AUTO_OPTS.indexOf(autoMin) + 1) % AUTO_OPTS.length];
+      try { localStorage.setItem('autolockMin', autoMin); } catch {}
+      autoLabel();
+    }
+  });
+
+  // ───────── 유틸 ─────────
+  const html = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function hl(text, terms) {
+    let out = html(text);
+    if (!terms.length) return out;
+    const re = new RegExp('(' + terms.map(t => html(t).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|') + ')', 'gi');
+    return out.replace(re, '<mark>$1</mark>');
+  }
+  const fullUrl = u => !u ? '' : (/^[a-z][a-z0-9+.-]*:/i.test(u) ? u : 'https://' + u);
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+  let toastT;
+  function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); }
+  const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return w + (c >= 0 && c <= 11171 && c % 28 ? a : b); };
+  async function copy(text, label) {
+    if (!text) return toast(`${josa(label, '이', '가')} 비어 있습니다`);
+    try { await navigator.clipboard.writeText(text); }
+    catch { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+    toast(`${josa(label, '을', '를')} 복사했습니다`);
+  }
+  function matches(it, terms) {
+    const hay = [it.name, it.url, it.memo, it.category, it.group]   // 아이디·비밀번호는 검색하지 않음
+     .join(' ').toLowerCase();
+    return terms.every(t => hay.includes(t.toLowerCase()));
+  }
+  const termsOf = s => s.trim().split(/\s+/).filter(Boolean);
+
+  // ───────── 렌더링 ─────────
+  function renderAll() {
+    $('#cntWork').textContent = items.filter(i => i.category === '업무').length;
+    $('#cntCls').textContent  = items.filter(i => i.category === '수업').length;
+    $('#cntPer').textContent  = items.filter(i => i.category === '개인').length;
+    renderSearch(); CATS.forEach(c => { renderChips(c); renderList(c); });
+  }
+
+  function renderSearch() {
+    const terms = termsOf($('#q').value);
+    let res = items.filter(it => (searchFilter === 'all' || it.category === searchFilter) && matches(it, terms));
+    res.sort((a,b) => {
+      if (terms.length) {          // 사이트명 일치 우선
+        const an = terms.some(t => a.name.toLowerCase().includes(t.toLowerCase()));
+        const bn = terms.some(t => b.name.toLowerCase().includes(t.toLowerCase()));
+        if (an !== bn) return an ? -1 : 1;
+      }
+      return a.name.localeCompare(b.name, 'ko');
+    });
+    $('#resultMeta').textContent = items.length ? `${res.length}개 / 전체 ${items.length}개` : '';
+    const box = $('#cards');
+    if (!items.length) {
+      box.innerHTML = `<div class="empty" style="grid-column:1/-1"><b>등록된 사이트가 없습니다.</b><br>
+        <b>업무 / 수업 / 개인</b> 탭에서 사이트를 추가하거나,<br>상단 <b>메뉴 → CSV 가져오기</b>로 기존 목록을 불러오세요.</div>`;
+      return;
+    }
+    if (!terms.length) {                       // 검색어가 없으면 결과를 보여주지 않음
+      $('#resultMeta').textContent = `등록된 항목 ${items.length}개`;
+      box.innerHTML = `<div class="empty" style="grid-column:1/-1">찾을 사이트의 <b>사이트명, 분류, 주소, 메모</b> 중 일부를 입력하세요.<br><span style="font-size:13px">아이디와 비밀번호는 검색하지 않습니다.</span><br>
+        <span style="font-size:13px">여러 단어를 띄어 쓰면 모두 포함된 항목만 찾습니다. (예: 지오지브라 도구)</span></div>`;
+      return;
+    }
+    if (!res.length) { box.innerHTML = `<div class="empty" style="grid-column:1/-1">'<b>${html($('#q').value)}</b>' 에 해당하는 사이트가 없습니다.</div>`; return; }
+    box.innerHTML = res.map(it => {
+      const show = revealed.has(it.id);
+      return `<div class="card" data-id="${it.id}">
+        <div class="card-top">
+          <span class="badge ${BADGE[it.category]}">${it.category}</span>
+          <div class="card-title">${hl(it.name, terms)}</div>
+          ${it.group ? `<span class="grp">${hl(it.group, terms)}</span>` : ''}
+        </div>
+        ${it.url ? `<a class="card-url" href="${html(fullUrl(it.url))}" target="_blank" rel="noopener noreferrer">${hl(it.url, terms)}</a>` : ''}
+        <div class="field"><span class="lbl">아이디</span><span class="val">${html(it.username) || '<span style="color:#aaa">-</span>'}</span>
+          <button class="ibtn" data-act="cid">복사</button></div>
+        <div class="field"><span class="lbl">비번</span><span class="val">${it.password ? (show ? html(it.password) : '••••••••') : '<span style="color:#aaa">-</span>'}</span>
+          <button class="ibtn" data-act="reveal">${show ? '숨김' : '보기'}</button>
+          <button class="ibtn" data-act="cpw">복사</button></div>
+        ${it.memo ? `<div class="memo-row"><div class="memo">${hl(it.memo, terms)}</div><button class="ibtn" data-act="cmemo">메모 복사</button></div>` : ''}
+        <div class="card-actions">
+          ${it.url ? `<button class="abtn go" data-act="open">사이트 열기</button>` : ''}
+          <button class="abtn" data-act="edit">수정</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function renderList(cat) {
+    const box = $(`[data-list="${cat}"]`);
+    const terms = termsOf(listFilter[cat]);
+    const { key, asc } = sortState[cat];
+    const g = listGroup[cat];
+    const rows = items.filter(it => it.category === cat && matches(it, terms) && (g === 'all' || (it.group || '') === g))
+      .sort((a,b) => (asc ? 1 : -1) * String(a[key]).localeCompare(String(b[key]), 'ko'));
+    if (!items.some(it => it.category === cat)) {
+      box.innerHTML = `<div class="empty"><b>${cat} 사이트가 아직 없습니다.</b><br>오른쪽 위 <b>+ ${cat} 사이트 추가</b> 버튼으로 등록하세요.</div>`;
+      return;
+    }
+    const arrow = k => key === k ? (asc ? ' ▲' : ' ▼') : '';
+    box.innerHTML = `<table>
+      <thead><tr>
+        <th data-sort="group">분류${arrow('group')}</th>
+        <th data-sort="name">사이트명${arrow('name')}</th>
+        <th data-sort="username">아이디${arrow('username')}</th>
+        <th>비밀번호</th>
+        <th class="hide-m" data-sort="memo">메모${arrow('memo')}</th>
+        <th class="hide-m" data-sort="updated">수정일${arrow('updated')}</th>
+        <th></th>
+      </tr></thead>
+      <tbody>${rows.map(it => {
+        const show = revealed.has(it.id);
+        return `<tr data-id="${it.id}">
+          <td>${it.group ? `<span class="grp">${hl(it.group, terms)}</span>` : '<span style="color:#b3a28a">-</span>'}</td>
+          <td><b>${hl(it.name, terms)}</b>${it.url ? `<br><a class="url" href="${html(fullUrl(it.url))}" target="_blank" rel="noopener noreferrer">${hl(it.url, terms)}</a>` : ''}</td>
+          <td class="mono">${html(it.username)} ${it.username ? '<button class="ibtn" data-act="cid">복사</button>' : ''}</td>
+          <td class="mono">${it.password ? `${show ? html(it.password) : '••••••'} <button class="ibtn" data-act="reveal">${show ? '숨김' : '보기'}</button> <button class="ibtn" data-act="cpw">복사</button>` : ''}</td>
+          <td class="memo-td">${it.memo ? `<div class="memo-wrap"><span class="memo-cell" title="${html(it.memo)}">${hl(it.memo, terms)}</span><button class="ibtn" data-act="cmemo">복사</button></div>` : ''}</td>
+          <td class="hide-m" style="color:var(--sub);font-size:13px;white-space:nowrap">${html(it.updated)}</td>
+          <td class="act"><button class="abtn" data-act="edit">수정</button></td>
+        </tr>`;
+      }).join('') || `<tr><td colspan="7" class="empty">일치하는 항목이 없습니다.</td></tr>`}</tbody></table>`;
+  }
+
+  function renderChips(cat) {
+    const box = $(`[data-chips="${cat}"]`);
+    const mine = items.filter(it => it.category === cat);
+    if (!mine.length) { box.innerHTML = ''; return; }
+    const n = g => mine.filter(it => (it.group || '') === g).length;
+    const list = [['all', '전체', mine.length], ...cats[cat].map(g => [g, g, n(g)])];
+    if (n('')) list.push(['', '미분류', n('')]);
+    if (listGroup[cat] !== 'all' && !list.some(x => x[0] === listGroup[cat])) listGroup[cat] = 'all';
+    box.innerHTML = list.map(([v, label, c]) =>
+      `<button class="chip${listGroup[cat] === v ? ' on' : ''}" data-gchip="${html(v)}">${html(label)}<span class="n">${c}</span></button>`).join('');
+  }
+  document.addEventListener('click', e => {
+    const c = e.target.closest('[data-gchip]'); if (!c) return;
+    const cat = c.closest('[data-chips]').dataset.chips;
+    listGroup[cat] = c.dataset.gchip;
+    renderChips(cat); renderList(cat);
+  });
+
+  // ───────── 분류 관리 ─────────
+  const catTab = () => document.querySelector('[name=catTab]:checked').value;
+  function openCats(cat) {
+    document.querySelector(`[name=catTab][value="${cat}"]`).checked = true;
+    renderCats(); $('#catBg').classList.add('on');
+    setTimeout(() => $('#catInput').focus(), 30);
+  }
+  function closeCats() {
+    $('#catBg').classList.remove('on');
+    if ($('#modalBg').classList.contains('on')) fillGroupSelect($('#groupSel').value);
+  }
+  function renderCats() {
+    const c = catTab();
+    const used = g => items.filter(it => it.category === c && it.group === g).length;
+    $('#catList').innerHTML = cats[c].length ? cats[c].map((g, i) => `<li data-i="${i}">
+        <span class="nm">${html(g)}</span><span class="uc">${used(g)}개</span>
+        <button class="ibtn" data-cat="up" ${i === 0 ? 'disabled' : ''}>▲</button>
+        <button class="ibtn" data-cat="down" ${i === cats[c].length - 1 ? 'disabled' : ''}>▼</button>
+        <button class="ibtn" data-cat="rename">이름 변경</button>
+        <button class="ibtn" data-cat="del" style="color:var(--danger)">삭제</button>
+      </li>`).join('') : '<li class="empty">등록된 분류가 없습니다. 아래에서 추가하세요.</li>';
+  }
+  function addCat() {
+    const c = catTab(); const v = $('#catInput').value.trim();
+    if (!v) return;
+    if (v.startsWith('#')) return toast('분류 이름은 #으로 시작할 수 없습니다');
+    if (cats[c].includes(v)) return toast('이미 있는 분류입니다');
+    cats[c].push(v); $('#catInput').value = '';
+    setDirty(true); renderCats(); renderAll(); $('#catInput').focus();
+  }
+  $('#catAdd').onclick = addCat;
+  $('#catInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addCat(); } });
+  document.querySelectorAll('[name=catTab]').forEach(r => r.onchange = renderCats);
+  $('#catList').addEventListener('click', e => {
+    const b = e.target.closest('[data-cat]'); if (!b) return;
+    const c = catTab(); const i = +b.closest('li').dataset.i; const g = cats[c][i];
+    const users = items.filter(it => it.category === c && it.group === g);
+    if (b.dataset.cat === 'up' || b.dataset.cat === 'down') {
+      const j = b.dataset.cat === 'up' ? i - 1 : i + 1;
+      [cats[c][i], cats[c][j]] = [cats[c][j], cats[c][i]];
+    } else if (b.dataset.cat === 'rename') {
+      const v = (prompt(`'${g}' 분류의 새 이름`, g) || '').trim();
+      if (!v || v === g) return;
+      if (v.startsWith('#')) return toast('분류 이름은 #으로 시작할 수 없습니다');
+      if (cats[c].includes(v)) return toast('이미 있는 분류입니다');
+      cats[c][i] = v; users.forEach(it => it.group = v);
+      if (listGroup[c] === g) listGroup[c] = v;
+    } else if (b.dataset.cat === 'del') {
+      if (!confirm(users.length ? `'${g}' 분류를 삭제할까요?\n이 분류에 속한 ${users.length}개 항목은 '미분류'가 됩니다.` : `'${g}' 분류를 삭제할까요?`)) return;
+      cats[c].splice(i, 1); users.forEach(it => it.group = '');
+    }
+    setDirty(true); renderCats(); renderAll();
+  });
+  $('#catClose').onclick = closeCats;
+  $('#catBg').addEventListener('mousedown', e => { if (e.target.id === 'catBg') closeCats(); });
+  document.querySelectorAll('[data-cats]').forEach(b => b.onclick = () => openCats(b.dataset.cats));
+  $('#openCats').onclick = () => openCats(form.category.value || '업무');
+
+  function fillGroupSelect(selected) {
+    const c = form.category.value || '업무';
+    const list = [...cats[c]];
+    if (selected && !list.includes(selected)) list.push(selected);
+    $('#groupSel').innerHTML = '<option value="">(분류 없음)</option>' +
+      list.map(g => `<option value="${html(g)}"${g === selected ? ' selected' : ''}>${html(g)}</option>`).join('');
+  }
+
+  // ───────── 공통 동작(카드/표 버튼) ─────────
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    const id = +b.closest('[data-id]').dataset.id;
+    const it = items.find(x => x.id === id);
+    if (!it) return;
+    switch (b.dataset.act) {
+      case 'cid': copy(it.username, '아이디'); break;
+      case 'cpw': copy(it.password, '비밀번호'); break;
+      case 'cmemo': copy(it.memo, '메모'); break;
+      case 'reveal': revealed.has(id) ? revealed.delete(id) : revealed.add(id); renderAll(); break;
+      case 'open': window.open(fullUrl(it.url), '_blank', 'noopener'); break;
+      case 'edit': openModal(it); break;
+    }
+  });
+
+  // ───────── 모달 ─────────
+  const form = $('#form');
+  function openModal(it, cat) {
+    editingId = it ? it.id : null;
+    $('#mTitle').textContent = it ? '관리 항목 수정' : '관리 항목 추가';
+    $('#mDel').style.display = it ? '' : 'none';
+    form.reset();
+    const d = it || { category: cat || '업무' };
+    form.category.value = d.category;
+    for (const k of ['name','url','username','password','memo']) form[k].value = d[k] || '';
+    const pre = it ? it.group : (listGroup[d.category] !== 'all' ? listGroup[d.category] : '');
+    fillGroupSelect(pre || '');
+    $('#pwInput').type = 'password'; $('#pwToggle').textContent = '보기';
+    $('#modalBg').classList.add('on');
+    setTimeout(() => form.name.focus(), 30);
+  }
+  const closeModal = () => $('#modalBg').classList.remove('on');
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const data = { category: form.category.value || '업무', updated: today() };
+    for (const k of ['name','url','username','password','memo']) data[k] = form[k].value.trim();
+    data.group = $('#groupSel').value;
+    if (!data.name) return form.name.focus();
+    if (editingId) Object.assign(items.find(x => x.id === editingId), data);
+    else items.push({ id: seq++, ...data });
+    closeModal(); setDirty(true); renderAll();
+    toast(editingId ? '수정했습니다 – 저장을 눌러 파일에 반영하세요' : '추가했습니다 – 저장을 눌러 파일에 반영하세요');
+  });
+  $('#mCancel').onclick = closeModal;
+  document.querySelectorAll('[name=category]').forEach(r => r.onchange = () => fillGroupSelect(''));
+  $('#mDel').onclick = () => {
+    const it = items.find(x => x.id === editingId);
+    if (!it || !confirm(`'${it.name}' 항목을 삭제할까요?`)) return;
+    items = items.filter(x => x.id !== editingId);
+    closeModal(); setDirty(true); renderAll(); toast('삭제했습니다');
+  };
+  $('#modalBg').addEventListener('mousedown', e => { if (e.target.id === 'modalBg') closeModal(); });
+  $('#pwToggle').onclick = () => {
+    const p = $('#pwInput'); const s = p.type === 'password';
+    p.type = s ? 'text' : 'password'; $('#pwToggle').textContent = s ? '숨김' : '보기';
+  };
+  $('#pwGen').onclick = () => {
+    const sets = ['ABCDEFGHJKLMNPQRSTUVWXYZ','abcdefghijkmnpqrstuvwxyz','23456789','!@#$%^&*'];
+    const rnd = n => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+    let pw = sets.map(s => s[rnd(s.length)]);
+    const all = sets.join('');
+    while (pw.length < 14) pw.push(all[rnd(all.length)]);
+    for (let i = pw.length - 1; i > 0; i--) { const j = rnd(i + 1); [pw[i], pw[j]] = [pw[j], pw[i]]; }
+    $('#pwInput').value = pw.join(''); $('#pwInput').type = 'text'; $('#pwToggle').textContent = '숨김';
+  };
+
+  // ───────── 탭/검색/정렬 ─────────
+  function switchTab(name) {
+    $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+    $$('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
+    if (name === 'search') setTimeout(() => $('#q').focus(), 0);
+  }
+  $$('.tab').forEach(t => t.onclick = () => switchTab(t.dataset.tab));
+  $('#q').addEventListener('input', renderSearch);
+  $('#q').addEventListener('keydown', e => {   // Enter: 첫 결과 사이트 열기
+    if (e.key === 'Enter') { const first = $('#cards [data-act=open]'); if (first) first.click(); }
+  });
+  $$('.chip').forEach(c => c.onclick = () => {
+    searchFilter = c.dataset.f;
+    $$('.chip').forEach(x => x.classList.toggle('on', x === c));
+    renderSearch();
+  });
+  $$('[data-filter]').forEach(inp => inp.addEventListener('input', () => { listFilter[inp.dataset.filter] = inp.value; renderList(inp.dataset.filter); }));
+  $$('[data-add]').forEach(b => b.onclick = () => openModal(null, b.dataset.add));
+  document.addEventListener('click', e => {
+    const th = e.target.closest('th[data-sort]'); if (!th) return;
+    const cat = th.closest('[data-list]').dataset.list; const s = sortState[cat];
+    if (s.key === th.dataset.sort) s.asc = !s.asc; else { s.key = th.dataset.sort; s.asc = true; }
+    renderList(cat);
+  });
+
+  // ───────── 상단 버튼/단축키 ─────────
+  $('#btnSave').onclick = () => save(false);
+  $('#btnLock').onclick = () => lockNow(false);
+  $('#lsOpen').onclick = () => pickFile('start');
+  $('#lsNew').onclick = () => { lockReturn = null; showSetpw('new'); };
+  $('#lsCsv').onclick = () => { pickPurpose = 'start'; $('#csvInput').click(); };
+  $('#fileInput').onchange = e => { const f = e.target.files[0]; if (f) handlePicked(f, null, pickPurpose); e.target.value = ''; };
+  $('#csvInput').onchange = e => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    if (pickPurpose === 'start' && isLocked()) handlePicked(f, null, 'start');
+    else f.text && decodeFile(f).then(t => isEncrypted(t) ? handlePicked(f, null, 'open') : openImport(t, f.name));
+    pickPurpose = 'open';
+  };
+  document.addEventListener('keydown', e => {
+    if (isLocked()) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(false); }
+    else if (e.key === 'Escape' && $('#impBg').classList.contains('on')) $('#impCancel').click();
+    else if (e.key === 'Escape' && $('#catBg').classList.contains('on')) closeCats();
+    else if (e.key === 'Escape' && $('#modalBg').classList.contains('on')) closeModal();
+    else if (e.key === 'Escape') closeMenu();
+    else if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); switchTab('search'); }
+  });
+  window.addEventListener('beforeunload', e => { if (dirty || lockedDirty && lockedBlob) { e.preventDefault(); e.returnValue = ''; } });
+
+  // 드래그 앤 드롭: .enc 는 열기, .csv 는 가져오기(처음 화면에서는 CSV로 시작)
+  let dragN = 0;
+  window.addEventListener('dragenter', e => { e.preventDefault(); dragN++; $('#drop').classList.add('on'); });
+  window.addEventListener('dragleave', () => { if (--dragN <= 0) { dragN = 0; $('#drop').classList.remove('on'); } });
+  window.addEventListener('dragover', e => e.preventDefault());
+  window.addEventListener('drop', async e => {
+    e.preventDefault(); dragN = 0; $('#drop').classList.remove('on');
+    if (lockedBlob && isLocked()) return toast('먼저 잠금을 해제하세요');
+    const item = e.dataTransfer.items && e.dataTransfer.items[0];
+    let handle = null;
+    if (item && item.getAsFileSystemHandle) { try { handle = await item.getAsFileSystemHandle(); } catch {} }
+    const file = handle ? await handle.getFile() : e.dataTransfer.files[0];
+    if (file) handlePicked(file, handle && handle.kind === 'file' ? handle : null, isLocked() ? 'start' : 'open');
+  });
+
+  // 시작
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol))
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (!hasFS) $('#mSaveas').style.display = 'none';       // 휴대폰은 '백업 파일 내려받기' 사용
+  bioCheck();
+  autoLabel(); abLabel();
+  if ('showDirectoryPicker' in window) $('#mBdir').style.display = '';
+  setDirty(false);
+  renderAll();
+  if (!cryptoOK) {
+    $('#cryptoErr').innerHTML = '이 브라우저 환경에서는 암호화 기능을 사용할 수 없습니다.<br>크롬(Chrome) 또는 엣지(Edge)로 파일을 열어 주세요.';
+    ['#lsOpen','#lsNew','#lsCsv'].forEach(s => $(s).disabled = true);
+  }
+  showStart();
+})();
+</script>
+</body>
+</html>
+

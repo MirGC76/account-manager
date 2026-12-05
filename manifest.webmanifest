@@ -1,0 +1,16 @@
+{
+  "name": "계정관리",
+  "short_name": "계정관리",
+  "description": "사이트 링크·아이디·비밀번호를 암호화하여 보관하는 오프라인 앱",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#efe6d2",
+  "theme_color": "#3b2a1a",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
