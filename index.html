@@ -15,6 +15,7 @@
     --pri:#8b3a2b; --pri-soft:#f1dfd2; --work:#7a3b26; --work-soft:#efdccb;
     --per:#4f6b3c; --per-soft:#e2e6cf; --danger:#a12f22; --warn:#c9932c; --gold:#a8843f;
     --cls:#34507a; --cls-soft:#dde3ec;
+    --book:#6b4a7a; --book-soft:#e9dfe9;
     --radius:4px;
     --serif:"Noto Serif KR","Nanum Myeongjo","나눔명조","Batang","바탕","AppleMyungjo","Source Han Serif K",Georgia,serif;
   }
@@ -54,6 +55,7 @@
   .tab.active[data-tab=work] .cnt{color:var(--work)}
   .tab.active[data-tab=personal] .cnt{color:var(--per)}
   .tab.active[data-tab=class] .cnt{color:var(--cls)}
+  .tab.active[data-tab=book] .cnt{color:var(--book)}
 
   main{max-width:1100px;margin:0 auto;padding:0 20px 40px}
   .panel{display:none;background:var(--paper);border:1px solid var(--line);border-radius:0 6px 6px 6px;padding:24px;min-height:420px;
@@ -82,6 +84,7 @@
   .badge.work{color:var(--work)}
   .badge.personal{color:var(--per)}
   .badge.class{color:var(--cls)}
+  .badge.book{color:var(--book)}
   .card-title{font-weight:700;font-size:17px;flex:1;word-break:break-all;letter-spacing:.5px}
   .card-url{font-size:13px;color:var(--pri);word-break:break-all;text-decoration:none;font-style:italic}
   .card-url:hover{text-decoration:underline}
@@ -105,6 +108,7 @@
   .addbtn{background:var(--work);color:#fbf1dc;border:0;border-radius:2px;padding:9px 16px;font-weight:700;letter-spacing:1px;box-shadow:2px 2px 0 rgba(60,40,20,.3)}
   .addbtn.per{background:var(--per)}
   .addbtn.cls{background:var(--cls)}
+  .addbtn.book{background:var(--book)}
   table{width:100%;border-collapse:collapse;font-size:14px}
   th{text-align:left;color:var(--sub);font-weight:700;font-size:12px;padding:8px 10px;border-top:2px solid var(--ink);border-bottom:1px solid var(--ink);white-space:nowrap;cursor:pointer;user-select:none;letter-spacing:2px}
   th:hover{color:var(--ink)}
@@ -113,6 +117,12 @@
   td.mono{font-family:"Courier New",Courier,ui-monospace,monospace}
   td .url{color:var(--pri);text-decoration:none;font-size:13px;word-break:break-all;font-style:italic}
   td .url:hover{text-decoration:underline}
+  .memos{display:flex;flex-direction:column;gap:6px}
+  .mline{display:flex;gap:6px;align-items:flex-start}
+  .mline span{flex:none;width:20px;height:20px;margin-top:9px;border:1px solid var(--gold);border-radius:50%;font-size:11px;display:flex;align-items:center;justify-content:center;color:var(--sub)}
+  .frow .mline textarea{min-height:38px;padding:8px 10px}
+  .mlbl{flex:none;font-size:11px;color:var(--gold);font-weight:700;margin-top:2px;white-space:nowrap}
+  .memo-wrap{margin:2px 0}
   .memo-row{display:flex;gap:8px;align-items:flex-start}
   .memo-row .memo{flex:1}
   .memo-wrap{display:flex;gap:6px;align-items:center}
@@ -140,6 +150,7 @@
   .seg input{display:none}
   .seg label:has(input:checked).w{background:var(--work);border-color:var(--work);color:#fbf1dc}
   .seg label:has(input:checked).c{background:var(--cls);border-color:var(--cls);color:#fbf1dc}
+  .seg label:has(input:checked).b{background:var(--book);border-color:var(--book);color:#fbf1dc}
   .seg label:has(input:checked).p{background:var(--per);border-color:var(--per);color:#fbf1dc}
   .mbtns{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
   .mbtns button{border:1px solid var(--ink);background:transparent;border-radius:2px;padding:9px 18px;letter-spacing:1px}
@@ -184,7 +195,8 @@
   .lbtn.pri{background:var(--pri);border-color:var(--pri);color:#fbf1dc;font-weight:700}
   .lbtn:disabled{opacity:.5;cursor:wait}
   .lbtn.recent{background:#f3e2b8;border-style:dashed}
-  .lbtn.bio{background:#3b2a1a;border-color:#3b2a1a;color:#f6e3b4;font-weight:700}
+  .lor{margin:2px 0 -2px;font-size:12px;color:var(--sub);font-style:italic}
+  .lbtn.bio{padding:14px;font-size:16px;background:#3b2a1a;border-color:#3b2a1a;color:#f6e3b4;font-weight:700}
   .lbtn.bio::before{content:"◉ ";color:var(--gold)}
   .lerr{color:var(--danger);font-size:13px;margin:4px 0 0;min-height:1em}
   .lwarn{font-size:12px;color:#7a4a1c;background:#f6e7c4;border:1px dashed var(--gold);padding:8px;margin:2px 0;line-height:1.6}
@@ -207,7 +219,9 @@
     .menuwrap .hbtn{width:100%}
     nav.tabs{padding:12px 10px 0}
     main{padding:0 10px 30px}
-    .tab{flex:1;justify-content:center;padding:10px 6px;letter-spacing:1px}
+    .tab{flex:1;flex-direction:column;justify-content:center;gap:3px;padding:8px 2px;letter-spacing:0;font-size:14px;white-space:nowrap}
+    .tab .cnt{min-width:20px;height:20px;font-size:10px}
+    nav.tabs{gap:3px}
     .panel{padding:16px 14px}
     .cards{grid-template-columns:1fr}
     .ibtn{padding:6px 10px}
@@ -259,6 +273,7 @@
   <button class="tab active" data-tab="search">검 색</button>
   <button class="tab" data-tab="work">업 무 <span class="cnt" id="cntWork">0</span></button>
   <button class="tab" data-tab="class">수 업 <span class="cnt" id="cntCls">0</span></button>
+  <button class="tab" data-tab="book">도 서 <span class="cnt" id="cntBook">0</span></button>
   <button class="tab" data-tab="personal">개 인 <span class="cnt" id="cntPer">0</span></button>
 </nav>
 
@@ -274,6 +289,7 @@
       <button class="chip on" data-f="all">전체</button>
       <button class="chip" data-f="업무">업무</button>
       <button class="chip" data-f="수업">수업</button>
+      <button class="chip" data-f="도서">도서</button>
       <button class="chip" data-f="개인">개인</button>
       <span class="result-meta" id="resultMeta"></span>
     </div>
@@ -302,6 +318,17 @@
     <div class="list" data-list="수업"></div>
   </section>
 
+  <!-- 도서 탭 -->
+  <section class="panel" id="panel-book">
+    <div class="toolbar">
+      <input type="search" placeholder="도서 목록 안에서 찾기" data-filter="도서">
+      <button class="catbtn" data-cats="도서">분류 관리</button>
+      <button class="addbtn book" data-add="도서">+ 관리 항목 추가</button>
+    </div>
+    <div class="filters catchips" data-chips="도서"></div>
+    <div class="list" data-list="도서"></div>
+  </section>
+
   <!-- 개인 탭 -->
   <section class="panel" id="panel-personal">
     <div class="toolbar">
@@ -328,6 +355,7 @@
         <div class="seg">
           <label class="w"><input type="radio" name="category" value="업무">업무</label>
           <label class="c"><input type="radio" name="category" value="수업">수업</label>
+          <label class="b"><input type="radio" name="category" value="도서">도서</label>
           <label class="p"><input type="radio" name="category" value="개인">개인</label>
         </div>
       </div>
@@ -346,7 +374,15 @@
           <button type="button" id="pwGen">자동 생성</button>
         </div>
       </div>
-      <div class="frow"><label>메모</label><textarea name="memo" placeholder="인증서 위치, 비밀번호 변경 주기, 2차 인증 등"></textarea></div>
+      <div class="frow"><label>메모 (최대 5개, 각각 따로 복사할 수 있습니다)</label>
+        <div class="memos">
+          <div class="mline"><span>1</span><textarea name="memo" rows="1" placeholder="예: 인증서 위치, 2차 인증 방법"></textarea></div>
+          <div class="mline"><span>2</span><textarea name="memo2" rows="1" placeholder="예: 보조 이메일, 복구 코드 위치"></textarea></div>
+          <div class="mline"><span>3</span><textarea name="memo3" rows="1"></textarea></div>
+          <div class="mline"><span>4</span><textarea name="memo4" rows="1"></textarea></div>
+          <div class="mline"><span>5</span><textarea name="memo5" rows="1"></textarea></div>
+        </div>
+      </div>
       <div class="mbtns">
         <button type="button" class="del" id="mDel">삭제</button>
         <button type="button" id="mCancel">취소</button>
@@ -363,6 +399,7 @@
     <div class="seg">
       <label class="w"><input type="radio" name="catTab" value="업무" checked>업무 분류</label>
       <label class="c"><input type="radio" name="catTab" value="수업">수업 분류</label>
+      <label class="b"><input type="radio" name="catTab" value="도서">도서 분류</label>
       <label class="p"><input type="radio" name="catTab" value="개인">개인 분류</label>
     </div>
     <ul class="catlist" id="catList"></ul>
@@ -390,9 +427,10 @@
 
     <form class="lpane" id="paneUnlock" autocomplete="off">
       <p class="lsub" id="unlockMsg"></p>
+      <button class="lbtn bio" type="button" id="bioBtn" style="display:none">지문으로 잠금 해제</button>
+      <p class="lor" id="bioOr" style="display:none">또는 마스터 비밀번호</p>
       <input type="password" id="unlockPw" placeholder="마스터 비밀번호" autocomplete="current-password">
       <button class="lbtn pri" type="submit" id="unlockBtn">잠금 해제</button>
-      <button class="lbtn bio" type="button" id="bioBtn" style="display:none">지문으로 잠금 해제</button>
       <button class="lbtn" type="button" id="unlockOther">다른 파일 열기</button>
       <p class="lerr" id="unlockErr"></p>
     </form>
@@ -444,27 +482,32 @@
 <script>
 (() => {
   // ───────── 상태 ─────────
-  const HEADERS = ['구분','분류','사이트명','URL','아이디','비밀번호','메모','수정일'];
-  const KEYS    = ['category','group','name','url','username','password','memo','updated'];
+  const HEADERS = ['구분','분류','사이트명','URL','아이디','비밀번호','메모','메모2','메모3','메모4','메모5','수정일'];
+  const KEYS    = ['category','group','name','url','username','password','memo','memo2','memo3','memo4','memo5','updated'];
+  const MEMOS   = ['memo','memo2','memo3','memo4','memo5'];
+  const FORM_KEYS = ['name','url','username','password', ...MEMOS];
+  const memosOf = it => MEMOS.map((k, i) => ({ k, i, v: it[k] || '' })).filter(m => m.v);
   const DEFAULT_CATS = {
     업무: ['교육행정','교육청','복무·인사','연수','학교 홈페이지','기타'],
     수업: ['교과 수업','평가','학급 운영','에듀테크','수업 자료','기타'],
+    도서: ['전자도서관','공공도서관','서점','전자책·오디오북','독서 기록','기타'],
     개인: ['금융','포털·메일','쇼핑','공공기관','SNS','기타']
   };
-  const CATS = ['업무','수업','개인'];
-  const BADGE = {업무:'work', 수업:'class', 개인:'personal'};
-  const copyDefaults = () => ({ 업무:[...DEFAULT_CATS.업무], 수업:[...DEFAULT_CATS.수업], 개인:[...DEFAULT_CATS.개인] });
-  const normCat = v => /개인|personal|private/i.test(v) ? '개인' : /수업|class|lesson/i.test(v) ? '수업' : '업무';
+  const CATS = ['업무','수업','도서','개인'];
+  const BADGE = {업무:'work', 수업:'class', 도서:'book', 개인:'personal'};
+  const copyDefaults = () => Object.fromEntries(CATS.map(c => [c, [...DEFAULT_CATS[c]]]));
+  const normCat = v => /개인|personal|private/i.test(v) ? '개인' : /수업|class|lesson/i.test(v) ? '수업'
+                     : /도서|book|library/i.test(v) ? '도서' : '업무';
   let cats = copyDefaults();
-  const listGroup = {업무:'all', 수업:'all', 개인:'all'};
+  const listGroup = {업무:'all', 수업:'all', 도서:'all', 개인:'all'};
   let items = [];
   let fileHandle = null;
   let fileName = '';
   let dirty = false;
   let searchFilter = 'all';
   let editingId = null;
-  const listFilter = {업무:'', 수업:'', 개인:''};
-  const sortState = {업무:{key:'name',asc:true}, 수업:{key:'name',asc:true}, 개인:{key:'name',asc:true}};
+  const listFilter = {업무:'', 수업:'', 도서:'', 개인:''};
+  const sortState = {업무:{key:'name',asc:true}, 수업:{key:'name',asc:true}, 도서:{key:'name',asc:true}, 개인:{key:'name',asc:true}};
   const revealed = new Set();
   let seq = 1;
   const hasFS = 'showOpenFilePicker' in window;
@@ -496,7 +539,7 @@
     const lines = [HEADERS.join(',')];
     const sorted = [...items].sort((a,b) => CATS.indexOf(a.category) - CATS.indexOf(b.category) || (a.group||'').localeCompare(b.group||'','ko') || a.name.localeCompare(b.name,'ko'));
     for (const it of sorted) lines.push(KEYS.map(k => esc(it[k])).join(','));
-    // 분류 목록 (등록 순서 유지) — 구분 칸이 '#분류-업무', '#분류-수업', '#분류-개인'인 행
+    // 분류 목록 (등록 순서 유지) — 구분 칸이 '#분류-업무', '#분류-수업', '#분류-도서', '#분류-개인'인 행
     for (const c of CATS)
       for (const g of cats[c]) lines.push(KEYS.map(k => k === 'category' ? '#분류-' + c : k === 'group' ? esc(g) : '').join(','));
     return '﻿' + lines.join('\r\n') + '\r\n';
@@ -508,7 +551,8 @@
     url:['url','주소','링크','link','사이트주소'],
     username:['아이디','id','username','user','계정','login'],
     password:['비밀번호','비번','password','pw','pass'],
-    memo:['메모','비고','note','notes','memo'],
+    memo:['메모','메모1','비고','note','notes','memo','memo1'],
+    memo2:['메모2','memo2'], memo3:['메모3','memo3'], memo4:['메모4','memo4'], memo5:['메모5','memo5'],
     updated:['수정일','updated','date','날짜']
   };
   function rowsToItems(rows) {
@@ -519,7 +563,7 @@
     const hasHeader = Object.values(idx).some(i => i >= 0);
     if (!hasHeader) KEYS.forEach((k,i) => idx[k] = i);
     const out = [];
-    const found = {업무:[], 수업:[], 개인:[]};
+    const found = {업무:[], 수업:[], 도서:[], 개인:[]};
     let hasCatRows = false;
     for (const r of rows.slice(hasHeader ? 1 : 0)) {
       const it = { id: seq++ };
@@ -617,7 +661,7 @@
   }
   function showUnlock(msg) {
     $('#unlockMsg').innerHTML = msg; $('#unlockPw').value = '';
-    $('#bioBtn').style.display = bioOK && bioSaved() ? '' : 'none';
+    showBioBtn();
     $('#unlockOther').textContent = pendingOpen && pendingOpen.fromVault ? '다른 방법으로 시작' : (pendingOpen && lockReturn === 'app' ? '취소' : '다른 파일 열기');
     showPane('paneUnlock', bioOK && bioSaved() ? null : '#unlockPw');
   }
@@ -828,7 +872,7 @@
     if (!list.length) { impData = null; return alert(`'${name}' 에서 가져올 항목을 찾지 못했습니다.`); }
     const by = c => list.filter(i => i.category === c).length;
     $('#impInfo').innerHTML = `<b>${html(name)}</b> 에서 <b>${list.length}개</b> 항목을 찾았습니다.<br>
-      <span style="color:var(--sub);font-size:13px">업무 ${by('업무')} · 수업 ${by('수업')} · 개인 ${by('개인')} / 지금 목록 ${items.length}개</span>`;
+      <span style="color:var(--sub);font-size:13px">업무 ${by('업무')} · 수업 ${by('수업')} · 도서 ${by('도서')} · 개인 ${by('개인')} / 지금 목록 ${items.length}개</span>`;
     document.querySelector('[name=impMode][value=add]').checked = true;
     $('#impBg').classList.add('on');
   }
@@ -933,13 +977,18 @@
   // 비밀값 자체는 어디에도 저장되지 않으므로, 지문 없이 저장된 정보만으로는 비밀번호를 알 수 없습니다.
   const bioSaved = () => { try { return !!localStorage.getItem('bio'); } catch { return false; } };
   const bioRemove = () => { try { localStorage.removeItem('bio'); } catch {} updateBioMenu(); };
+  function showBioBtn() {
+    const on = bioOK && bioSaved();
+    $('#bioBtn').style.display = on ? '' : 'none';
+    $('#bioOr').style.display = on ? '' : 'none';
+  }
   async function bioCheck() {
     try {
       const secure = window.isSecureContext && (location.protocol === 'https:' || location.hostname === 'localhost');
       bioOK = !!(secure && cryptoOK && window.PublicKeyCredential &&
         await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable());
     } catch { bioOK = false; }
-    updateBioMenu();
+    updateBioMenu(); showBioBtn();
   }
   function updateBioMenu() {
     const m = $('#mBio'); if (!m) return;
@@ -1099,7 +1148,11 @@
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
   let toastT;
   function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); }
-  const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return w + (c >= 0 && c <= 11171 && c % 28 ? a : b); };
+  const josa = (w, a, b) => {
+    const last = w[w.length - 1];
+    if (/[0-9]/.test(last)) return w + ('013678'.includes(last) ? a : b);   // 영·일·삼·육·칠·팔 → 받침 있음
+    const c = last.charCodeAt(0) - 0xAC00; return w + (c >= 0 && c <= 11171 && c % 28 ? a : b);
+  };
   async function copy(text, label) {
     if (!text) return toast(`${josa(label, '이', '가')} 비어 있습니다`);
     try { await navigator.clipboard.writeText(text); }
@@ -1107,7 +1160,7 @@
     toast(`${josa(label, '을', '를')} 복사했습니다`);
   }
   function matches(it, terms) {
-    const hay = [it.name, it.url, it.memo, it.category, it.group]   // 아이디·비밀번호는 검색하지 않음
+    const hay = [it.name, it.url, ...MEMOS.map(k => it[k]), it.category, it.group]   // 아이디·비밀번호는 검색하지 않음
      .join(' ').toLowerCase();
     return terms.every(t => hay.includes(t.toLowerCase()));
   }
@@ -1117,6 +1170,7 @@
   function renderAll() {
     $('#cntWork').textContent = items.filter(i => i.category === '업무').length;
     $('#cntCls').textContent  = items.filter(i => i.category === '수업').length;
+    $('#cntBook').textContent = items.filter(i => i.category === '도서').length;
     $('#cntPer').textContent  = items.filter(i => i.category === '개인').length;
     renderSearch(); CATS.forEach(c => { renderChips(c); renderList(c); });
   }
@@ -1136,7 +1190,7 @@
     const box = $('#cards');
     if (!items.length) {
       box.innerHTML = `<div class="empty" style="grid-column:1/-1"><b>등록된 사이트가 없습니다.</b><br>
-        <b>업무 / 수업 / 개인</b> 탭에서 사이트를 추가하거나,<br>상단 <b>메뉴 → CSV 가져오기</b>로 기존 목록을 불러오세요.</div>`;
+        <b>업무 / 수업 / 도서 / 개인</b> 탭에서 사이트를 추가하거나,<br>상단 <b>메뉴 → CSV 가져오기</b>로 기존 목록을 불러오세요.</div>`;
       return;
     }
     if (!terms.length) {                       // 검색어가 없으면 결과를 보여주지 않음
@@ -1160,7 +1214,7 @@
         <div class="field"><span class="lbl">비번</span><span class="val">${it.password ? (show ? html(it.password) : '••••••••') : '<span style="color:#aaa">-</span>'}</span>
           <button class="ibtn" data-act="reveal">${show ? '숨김' : '보기'}</button>
           <button class="ibtn" data-act="cpw">복사</button></div>
-        ${it.memo ? `<div class="memo-row"><div class="memo">${hl(it.memo, terms)}</div><button class="ibtn" data-act="cmemo">메모 복사</button></div>` : ''}
+        ${memosOf(it).map(m => `<div class="memo-row"><span class="mlbl">메모${m.i + 1}</span><div class="memo">${hl(m.v, terms)}</div><button class="ibtn" data-act="cmemo" data-mk="${m.k}">복사</button></div>`).join('')}
         <div class="card-actions">
           ${it.url ? `<button class="abtn go" data-act="open">사이트 열기</button>` : ''}
           <button class="abtn" data-act="edit">수정</button>
@@ -1198,7 +1252,7 @@
           <td><b>${hl(it.name, terms)}</b>${it.url ? `<br><a class="url" href="${html(fullUrl(it.url))}" target="_blank" rel="noopener noreferrer">${hl(it.url, terms)}</a>` : ''}</td>
           <td class="mono">${html(it.username)} ${it.username ? '<button class="ibtn" data-act="cid">복사</button>' : ''}</td>
           <td class="mono">${it.password ? `${show ? html(it.password) : '••••••'} <button class="ibtn" data-act="reveal">${show ? '숨김' : '보기'}</button> <button class="ibtn" data-act="cpw">복사</button>` : ''}</td>
-          <td class="memo-td">${it.memo ? `<div class="memo-wrap"><span class="memo-cell" title="${html(it.memo)}">${hl(it.memo, terms)}</span><button class="ibtn" data-act="cmemo">복사</button></div>` : ''}</td>
+          <td class="memo-td">${memosOf(it).map(m => `<div class="memo-wrap"><span class="mlbl">${m.i + 1}</span><span class="memo-cell" title="${html(m.v)}">${hl(m.v, terms)}</span><button class="ibtn" data-act="cmemo" data-mk="${m.k}">복사</button></div>`).join('')}</td>
           <td class="hide-m" style="color:var(--sub);font-size:13px;white-space:nowrap">${html(it.updated)}</td>
           <td class="act"><button class="abtn" data-act="edit">수정</button></td>
         </tr>`;
@@ -1299,7 +1353,7 @@
     switch (b.dataset.act) {
       case 'cid': copy(it.username, '아이디'); break;
       case 'cpw': copy(it.password, '비밀번호'); break;
-      case 'cmemo': copy(it.memo, '메모'); break;
+      case 'cmemo': { const mk = b.dataset.mk || 'memo'; copy(it[mk], '메모' + (MEMOS.indexOf(mk) + 1)); break; }
       case 'reveal': revealed.has(id) ? revealed.delete(id) : revealed.add(id); renderAll(); break;
       case 'open': window.open(fullUrl(it.url), '_blank', 'noopener'); break;
       case 'edit': openModal(it); break;
@@ -1315,7 +1369,7 @@
     form.reset();
     const d = it || { category: cat || '업무' };
     form.category.value = d.category;
-    for (const k of ['name','url','username','password','memo']) form[k].value = d[k] || '';
+    for (const k of FORM_KEYS) form[k].value = d[k] || '';
     const pre = it ? it.group : (listGroup[d.category] !== 'all' ? listGroup[d.category] : '');
     fillGroupSelect(pre || '');
     $('#pwInput').type = 'password'; $('#pwToggle').textContent = '보기';
@@ -1326,7 +1380,7 @@
   form.addEventListener('submit', e => {
     e.preventDefault();
     const data = { category: form.category.value || '업무', updated: today() };
-    for (const k of ['name','url','username','password','memo']) data[k] = form[k].value.trim();
+    for (const k of FORM_KEYS) data[k] = form[k].value.trim();
     data.group = $('#groupSel').value;
     if (!data.name) return form.name.focus();
     if (editingId) Object.assign(items.find(x => x.id === editingId), data);
@@ -1426,7 +1480,6 @@
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol))
     navigator.serviceWorker.register('sw.js').catch(() => {});
   if (!hasFS) $('#mSaveas').style.display = 'none';       // 휴대폰은 '백업 파일 내려받기' 사용
-  bioCheck();
   autoLabel(); abLabel();
   if ('showDirectoryPicker' in window) $('#mBdir').style.display = '';
   setDirty(false);
@@ -1435,7 +1488,8 @@
     $('#cryptoErr').innerHTML = '이 브라우저 환경에서는 암호화 기능을 사용할 수 없습니다.<br>크롬(Chrome) 또는 엣지(Edge)로 파일을 열어 주세요.';
     ['#lsOpen','#lsNew','#lsCsv'].forEach(s => $(s).disabled = true);
   }
-  showStart();
+  // 지문 사용 가능 여부를 먼저 확인한 뒤 시작 화면을 띄움 (확인 전에 그리면 지문 버튼이 숨겨진 채 남음)
+  bioCheck().finally(() => showStart());
 })();
 </script>
 </body>
