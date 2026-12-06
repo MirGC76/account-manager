@@ -56,7 +56,9 @@
   .tab.active{box-shadow:inset 0 3px 0 var(--tc, transparent)}
   .tab.addtab{background:transparent;border-style:dashed;color:var(--sub);padding:10px 14px;font-size:17px;letter-spacing:0}
   .tab.addtab:hover{color:var(--ink);background:#efe3c8}
-  nav.tabs{overflow-x:auto;scrollbar-width:thin}
+  nav.tabs{overflow-x:auto;scrollbar-width:thin;position:sticky;top:var(--hh,0px);z-index:15;background:var(--bg);
+    box-shadow:0 -40px 0 var(--bg)}   /* 고정된 탭 줄 뒤로 내용이 비치지 않게 */
+  body.scrolled nav.tabs{border-bottom:1px solid var(--line);box-shadow:0 6px 10px -8px rgba(60,40,15,.35)}
   .tab{flex:none;white-space:nowrap}
   .sfchips{display:contents}
   .seg.wrap{flex-wrap:wrap}
@@ -129,6 +131,23 @@
   td.mono{font-family:"Courier New",Courier,ui-monospace,monospace}
   td .url{color:var(--pri);text-decoration:none;font-size:13px;word-break:break-all;font-style:italic}
   td .url:hover{text-decoration:underline}
+  .flagbtn{border:0;background:none;padding:0 2px;font-size:17px;line-height:1;cursor:pointer;color:#c4b394;flex:none}
+  .flagbtn.pin{filter:grayscale(1);opacity:.45;font-size:15px}
+  .flagbtn.pin.on{filter:none;opacity:1}
+  .flagbtn.star.on{color:#c9932c;text-shadow:0 0 1px #8a5d10}
+  .flagbtn:hover{opacity:1;filter:none}
+  .card.starred{background:#fbf0d4;border-color:#d8b46a}
+  .card.pinned{border-left:4px solid var(--gold)}
+  tr.starred td{background:rgba(232,196,110,.18)}
+  tr.pinned td:first-child{box-shadow:inset 4px 0 0 var(--gold)}
+  .namecell{display:flex;align-items:flex-start;gap:6px}
+  .namecell .flags{display:flex;flex-direction:column;gap:4px;padding-top:1px}
+  .flagrow{display:flex;gap:8px}
+  .flagrow label{flex:1;display:flex !important;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);border-radius:2px;padding:9px;cursor:pointer;color:var(--ink) !important;margin:0 !important;font-weight:700}
+  .flagrow input{width:auto !important;margin:0}
+  .flagrow label:has(input:checked){background:#f3e2b8;border-color:var(--gold)}
+  .chip.starchip{color:#8a5d10;border-color:#d8b46a}
+  .chip.starchip.on{background:#c9932c;border-color:#c9932c;color:#fff}
   .memos{display:flex;flex-direction:column;gap:6px}
   .mline{display:flex;gap:6px;align-items:flex-start}
   .mline span{flex:none;width:20px;height:20px;margin-top:9px;border:1px solid var(--gold);border-radius:50%;font-size:11px;display:flex;align-items:center;justify-content:center;color:var(--sub)}
@@ -334,6 +353,10 @@
         <label class="lbl-row">분류 <button type="button" class="mini" id="openCats">분류 관리</button></label>
         <select name="group" id="groupSel"></select>
       </div>
+      <div class="frow flagrow">
+        <label><input type="checkbox" name="pin">📌 상단 고정</label>
+        <label><input type="checkbox" name="star">★ 중요 표시</label>
+      </div>
       <div class="frow"><label>사이트명 *</label><input name="name" required placeholder="예: 나이스, 업무포털, 네이버"></div>
       <div class="frow"><label>주소(URL)</label><input name="url" placeholder="예: https://www.neis.go.kr"></div>
       <div class="frow"><label>아이디</label><input name="username"></div>
@@ -463,8 +486,8 @@
 <script>
 (() => {
   // ───────── 상태 ─────────
-  const HEADERS = ['구분','분류','사이트명','URL','아이디','비밀번호','메모','메모2','메모3','메모4','메모5','수정일'];
-  const KEYS    = ['category','group','name','url','username','password','memo','memo2','memo3','memo4','memo5','updated'];
+  const HEADERS = ['구분','분류','사이트명','URL','아이디','비밀번호','메모','메모2','메모3','메모4','메모5','고정','중요','수정일'];
+  const KEYS    = ['category','group','name','url','username','password','memo','memo2','memo3','memo4','memo5','pin','star','updated'];
   const MEMOS   = ['memo','memo2','memo3','memo4','memo5'];
   const FORM_KEYS = ['name','url','username','password', ...MEMOS];
   const memosOf = it => MEMOS.map((k, i) => ({ k, i, v: it[k] || '' })).filter(m => m.v);
@@ -556,6 +579,7 @@
     password:['비밀번호','비번','password','pw','pass'],
     memo:['메모','메모1','비고','note','notes','memo','memo1'],
     memo2:['메모2','memo2'], memo3:['메모3','memo3'], memo4:['메모4','memo4'], memo5:['메모5','memo5'],
+    pin:['고정','상단고정','pin','pinned'], star:['중요','중요표시','star','important'],
     updated:['수정일','updated','date','날짜']
   };
   function rowsToItems(rows) {
@@ -594,6 +618,8 @@
       let c = it.category;
       if (legacy) c = legacyCat(c); else if (!c) c = TABS[0].name; else addTab(c);
       it.category = c; it.id = seq++;
+      it.pin = /^(1|y|yes|true|o|○|●|v|✓|고정)$/i.test(it.pin) ? '1' : '';
+      it.star = /^(1|y|yes|true|o|○|●|v|✓|★|중요)$/i.test(it.star) ? '1' : '';
       out.push(it);
     }
     if (!TABS.length) TABS = DEFAULT_TABS.map(t => ({ ...t }));
@@ -959,14 +985,18 @@
   function abLabel() {
     $('#mAutoBackup').textContent = '자동 백업: ' + AB_LABEL[abMode];
     const last = lsGet('lastBackupDate');
-    $('#mAutoBackup').title = last ? '마지막 백업 ' + last : '아직 백업 없음';
+    $('#mAutoBackup').title = (last ? `마지막 백업 ${last} (${lsGet('lastBackupSlot') || '?'}번)` : '아직 백업 없음') + ` · 다음 백업: ${backupSlot()}번`;
   }
-  const backupName = () => `계정관리_백업_${today()}.enc`;
+  // 백업 파일은 1 → 2 → 3 → 1 … 번갈아 저장 (가장 최근 것 = lastBackupSlot)
+  const BACKUP_SLOTS = 3;
+  const backupSlot = () => { const n = +lsGet('backupSlot'); return n >= 1 && n <= BACKUP_SLOTS ? n : 1; };
+  const backupName = () => `계정관리_백업_${backupSlot()}.enc`;
+  function advanceSlot() { lsSet('lastBackupSlot', String(backupSlot())); lsSet('backupSlot', String(backupSlot() % BACKUP_SLOTS + 1)); }
   function markBackedUp() { lsSet('lastBackupDate', today()); lsSet('backupPending', '0'); abLabel(); }
   async function writeBackup(json, auto, prefix = '') {
     const name = backupName();
     const blob = new Blob([json], { type:'application/octet-stream' });
-    if ('showDirectoryPicker' in window) {           // PC: 백업 폴더가 지정되어 있으면 그 폴더에 저장(같은 날은 덮어씀)
+    if ('showDirectoryPicker' in window) {           // PC: 백업 폴더가 지정되어 있으면 그 폴더의 같은 이름 파일을 덮어씀
       const dir = await idbGet('backupDir');
       if (dir) {
         try {
@@ -974,12 +1004,14 @@
               (await dir.requestPermission({ mode:'readwrite' })) !== 'granted') throw new Error('perm');
           const fh = await dir.getFileHandle(name, { create:true });
           const w = await fh.createWritable(); await w.write(blob); await w.close();
+          advanceSlot();
           toast(`${prefix}${auto ? '자동 백업' : '백업'} 완료: ${dir.name} 폴더 / ${name}`);
           return true;
         } catch { /* 권한이 없으면 다운로드로 */ }
       }
     }
     download(blob, name);
+    advanceSlot();
     toast(`${prefix}${auto ? '자동 백업' : '백업'} 파일을 내려받았습니다 (${name})`);
     return true;
   }
@@ -1005,7 +1037,7 @@
     if (!confirm('이 기기(브라우저)에 저장된 계정관리 데이터와 지문 등록 정보를 지웁니다.\n백업 파일이나 PC의 .enc 파일은 지워지지 않습니다.\n\n계속할까요?')) return;
     if (!confirm('정말 지울까요? 백업이 없으면 되돌릴 수 없습니다.')) return;
     await idbDel('vault'); await idbDel('lastHandle'); await idbDel('backupDir'); bioRemove();
-    ['lastBackupDate','backupPending'].forEach(k => { try { localStorage.removeItem(k); } catch {} });
+    ['lastBackupDate','backupPending','backupSlot','lastBackupSlot'].forEach(k => { try { localStorage.removeItem(k); } catch {} });
     dirty = false; lockedBlob = null; key = null; verifier = null; vaultId = null; fileHandle = null; fileName = '';
     clearData(); setDirty(false); showStart(true); toast('이 기기의 데이터를 지웠습니다');
   }
@@ -1235,6 +1267,7 @@
     const terms = termsOf($('#q').value);
     let res = items.filter(it => (searchFilter === 'all' || it.category === searchFilter) && matches(it, terms));
     res.sort((a,b) => {
+      if (!!a.pin !== !!b.pin) return a.pin ? -1 : 1;          // 상단 고정 먼저
       if (terms.length) {          // 사이트명 일치 우선
         const an = terms.some(t => a.name.toLowerCase().includes(t.toLowerCase()));
         const bn = terms.some(t => b.name.toLowerCase().includes(t.toLowerCase()));
@@ -1258,10 +1291,11 @@
     if (!res.length) { box.innerHTML = `<div class="empty" style="grid-column:1/-1">'<b>${html($('#q').value)}</b>' 에 해당하는 사이트가 없습니다.</div>`; return; }
     box.innerHTML = res.map(it => {
       const show = revealed.has(it.id);
-      return `<div class="card" data-id="${it.id}">
+      return `<div class="card${it.pin ? ' pinned' : ''}${it.star ? ' starred' : ''}" data-id="${it.id}">
         <div class="card-top">
           <span class="badge" style="color:${tabColor(it.category)}">${html(it.category)}</span>
           <div class="card-title">${hl(it.name, terms)}</div>
+          ${flagBtns(it)}
           ${it.group ? `<span class="grp">${hl(it.group, terms)}</span>` : ''}
         </div>
         ${it.url ? `<a class="card-url" href="${html(fullUrl(it.url))}" target="_blank" rel="noopener noreferrer">${hl(it.url, terms)}</a>` : ''}
@@ -1279,13 +1313,18 @@
     }).join('');
   }
 
+  const flagBtns = it =>
+    `<button class="flagbtn star${it.star ? ' on' : ''}" data-act="star" title="${it.star ? '중요 표시 해제' : '중요 표시'}">${it.star ? '★' : '☆'}</button>` +
+    `<button class="flagbtn pin${it.pin ? ' on' : ''}" data-act="pin" title="${it.pin ? '상단 고정 해제' : '상단 고정'}">📌</button>`;
   function renderList(cat) {
     const box = $(`[data-list="${cat}"]`);
     const terms = termsOf(listFilter[cat]);
     const { key, asc } = sortState[cat];
     const g = listGroup[cat];
-    const rows = items.filter(it => it.category === cat && matches(it, terms) && (g === 'all' || (it.group || '') === g))
-      .sort((a,b) => (asc ? 1 : -1) * String(a[key]).localeCompare(String(b[key]), 'ko'));
+    const rows = items.filter(it => it.category === cat && matches(it, terms) &&
+        (g === 'all' || (g === '__star' ? !!it.star : (it.group || '') === g)))
+      .sort((a,b) => (!!b.pin - !!a.pin) ||                      // 상단 고정 먼저
+        (asc ? 1 : -1) * String(a[key] || '').localeCompare(String(b[key] || ''), 'ko'));
     if (!items.some(it => it.category === cat)) {
       box.innerHTML = `<div class="empty"><b>${cat} 사이트가 아직 없습니다.</b><br>오른쪽 위 <b>+ ${cat} 사이트 추가</b> 버튼으로 등록하세요.</div>`;
       return;
@@ -1303,9 +1342,9 @@
       </tr></thead>
       <tbody>${rows.map(it => {
         const show = revealed.has(it.id);
-        return `<tr data-id="${it.id}">
+        return `<tr data-id="${it.id}" class="${it.pin ? 'pinned ' : ''}${it.star ? 'starred' : ''}">
           <td>${it.group ? `<span class="grp">${hl(it.group, terms)}</span>` : '<span style="color:#b3a28a">-</span>'}</td>
-          <td><b>${hl(it.name, terms)}</b>${it.url ? `<br><a class="url" href="${html(fullUrl(it.url))}" target="_blank" rel="noopener noreferrer">${hl(it.url, terms)}</a>` : ''}</td>
+          <td><div class="namecell"><div class="flags">${flagBtns(it)}</div><div><b>${hl(it.name, terms)}</b>${it.url ? `<br><a class="url" href="${html(fullUrl(it.url))}" target="_blank" rel="noopener noreferrer">${hl(it.url, terms)}</a>` : ''}</div></div></td>
           <td class="mono">${html(it.username)} ${it.username ? '<button class="ibtn" data-act="cid">복사</button>' : ''}</td>
           <td class="mono">${it.password ? `${show ? html(it.password) : '••••••'} <button class="ibtn" data-act="reveal">${show ? '숨김' : '보기'}</button> <button class="ibtn" data-act="cpw">복사</button>` : ''}</td>
           <td class="memo-td">${memosOf(it).map(m => `<div class="memo-wrap"><span class="mlbl">${m.i + 1}</span><span class="memo-cell" title="${html(m.v)}">${hl(m.v, terms)}</span><button class="ibtn" data-act="cmemo" data-mk="${m.k}">복사</button></div>`).join('')}</td>
@@ -1322,9 +1361,11 @@
     const n = g => mine.filter(it => (it.group || '') === g).length;
     const list = [['all', '전체', mine.length], ...cats[cat].map(g => [g, g, n(g)])];
     if (n('')) list.push(['', '미분류', n('')]);
+    const ns = mine.filter(it => it.star).length;
+    if (ns) list.splice(1, 0, ['__star', '★ 중요', ns]);
     if (listGroup[cat] !== 'all' && !list.some(x => x[0] === listGroup[cat])) listGroup[cat] = 'all';
     box.innerHTML = list.map(([v, label, c]) =>
-      `<button class="chip${listGroup[cat] === v ? ' on' : ''}" data-gchip="${html(v)}">${html(label)}<span class="n">${c}</span></button>`).join('');
+      `<button class="chip${v === '__star' ? ' starchip' : ''}${listGroup[cat] === v ? ' on' : ''}" data-gchip="${html(v)}">${html(label)}<span class="n">${c}</span></button>`).join('');
   }
   document.addEventListener('click', e => {
     const c = e.target.closest('[data-gchip]'); if (!c) return;
@@ -1424,6 +1465,12 @@
       case 'reveal': revealed.has(id) ? revealed.delete(id) : revealed.add(id); renderAll(); break;
       case 'open': window.open(fullUrl(it.url), '_blank', 'noopener'); break;
       case 'edit': openModal(it); break;
+      case 'pin':
+        it.pin = it.pin ? '' : '1'; setDirty(true); renderAll();
+        autoSave(it.pin ? `'${it.name}' 상단 고정` : `'${it.name}' 고정 해제`); break;
+      case 'star':
+        it.star = it.star ? '' : '1'; setDirty(true); renderAll();
+        autoSave(it.star ? `'${it.name}' 중요 표시` : `'${it.name}' 중요 해제`); break;
     }
   });
 
@@ -1437,7 +1484,10 @@
     const d = it || { category: cat || curTab || CATS[0] };
     renderSeg('#catSeg', 'category', CATS.includes(d.category) ? d.category : CATS[0]);
     for (const k of FORM_KEYS) form[k].value = d[k] || '';
-    const pre = it ? it.group : (listGroup[d.category] !== 'all' ? listGroup[d.category] : '');
+    form.pin.checked = !!d.pin; form.star.checked = !!d.star;
+    const lg = listGroup[d.category];
+    const pre = it ? it.group : (lg !== 'all' && lg !== '__star' ? lg : '');
+    if (!it && lg === '__star') form.star.checked = true;
     fillGroupSelect(pre || '');
     $('#pwInput').type = 'password'; $('#pwToggle').textContent = '보기';
     $('#modalBg').classList.add('on');
@@ -1448,6 +1498,7 @@
     e.preventDefault();
     const data = { category: radioVal('category') || CATS[0], updated: today() };
     for (const k of FORM_KEYS) data[k] = form[k].value.trim();
+    data.pin = form.pin.checked ? '1' : ''; data.star = form.star.checked ? '1' : '';
     data.group = $('#groupSel').value;
     if (!data.name) return form.name.focus();
     if (editingId) Object.assign(items.find(x => x.id === editingId), data);
@@ -1652,6 +1703,12 @@
     const file = handle ? await handle.getFile() : e.dataTransfer.files[0];
     if (file) handlePicked(file, handle && handle.kind === 'file' ? handle : null, isLocked() ? 'start' : 'open');
   });
+
+  // 탭 줄을 상단 제목줄 바로 아래에 고정 (제목줄 높이가 화면 폭에 따라 달라서 측정해 맞춤)
+  const fitHeader = () => document.documentElement.style.setProperty('--hh', $('header').offsetHeight + 'px');
+  fitHeader();
+  if (window.ResizeObserver) new ResizeObserver(fitHeader).observe($('header')); else window.addEventListener('resize', fitHeader);
+  window.addEventListener('scroll', () => document.body.classList.toggle('scrolled', window.scrollY > 10), { passive:true });
 
   // 시작
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol))
