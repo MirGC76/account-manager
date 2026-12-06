@@ -52,10 +52,22 @@
   .tab{background:#e3d5b6;border:1px solid var(--line);border-bottom:0;padding:10px 20px;border-radius:6px 6px 0 0;font-weight:700;color:var(--sub);font-size:15px;display:flex;gap:7px;align-items:center;letter-spacing:2px;position:relative;top:1px}
   .tab .cnt{font-size:11px;border:1px solid currentColor;color:var(--sub);border-radius:50%;min-width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;letter-spacing:0}
   .tab.active{background:var(--paper);color:var(--ink);z-index:2}
-  .tab.active[data-tab=work] .cnt{color:var(--work)}
-  .tab.active[data-tab=personal] .cnt{color:var(--per)}
-  .tab.active[data-tab=class] .cnt{color:var(--cls)}
-  .tab.active[data-tab=book] .cnt{color:var(--book)}
+  .tab.active .cnt{color:var(--tc, var(--sub))}
+  .tab.active{box-shadow:inset 0 3px 0 var(--tc, transparent)}
+  .tab.addtab{background:transparent;border-style:dashed;color:var(--sub);padding:10px 14px;font-size:17px;letter-spacing:0}
+  .tab.addtab:hover{color:var(--ink);background:#efe3c8}
+  nav.tabs{overflow-x:auto;scrollbar-width:thin}
+  .tab{flex:none;white-space:nowrap}
+  .sfchips{display:contents}
+  .seg.wrap{flex-wrap:wrap}
+  .seg.wrap label{flex:1 1 20%;min-width:68px}
+  .seg label:has(input:checked){background:var(--tc);border-color:var(--tc);color:#fbf1dc}
+  .tabhelp{font-size:13px;color:var(--sub);line-height:1.6;margin:-6px 0 4px;text-align:center}
+  .dot{width:22px;height:22px;border-radius:50%;border:2px solid #fff8;box-shadow:0 0 0 1px var(--line);flex:none;cursor:pointer;padding:0}
+  .tabmove{display:none;background:#f6e7c4;border:1px dashed var(--gold);padding:10px;margin:0 0 12px;font-size:14px;line-height:1.7}
+  .tabmove.on{display:block}
+  .tabmove select{border:1px solid var(--line);padding:5px 8px;background:#fffaf0;font:inherit;margin:0 4px}
+  .tabmove .row{display:flex;gap:6px;margin-top:8px;justify-content:flex-end}
 
   main{max-width:1100px;margin:0 auto;padding:0 20px 40px}
   .panel{display:none;background:var(--paper);border:1px solid var(--line);border-radius:0 6px 6px 6px;padding:24px;min-height:420px;
@@ -168,7 +180,7 @@
   #catBg{z-index:55}
   .catlist{list-style:none;margin:14px 0;padding:0;border-top:1px solid var(--ink);max-height:45vh;overflow:auto}
   .catlist li{display:flex;align-items:center;gap:6px;padding:8px 4px;border-bottom:1px dotted var(--line)}
-  .catlist li .nm{flex:1;font-weight:700}
+  .catlist li .nm{flex:1;font-weight:700;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .catlist li .uc{font-size:12px;color:var(--sub);font-style:italic;margin-right:4px}
   .catlist .empty{padding:20px}
   .encb{display:none;font-size:11px;color:#cdb994;border:1px solid #8d7552;padding:1px 6px;border-radius:2px;font-style:normal}
@@ -215,11 +227,16 @@
     .hbtns{width:100%}
     .hbtn{flex:1;padding:8px 4px;font-size:12px;letter-spacing:0}
     .menuwrap{flex:1;display:flex}
+    .catlist li{gap:4px}
+    .catlist .ibtn{padding:5px 7px;font-size:11px}
+    .catlist li .uc{font-size:11px;margin-right:0}
+    .modal{padding:22px 18px}
     .memo-cell{max-width:none;white-space:normal;flex:1}
     .menuwrap .hbtn{width:100%}
     nav.tabs{padding:12px 10px 0}
     main{padding:0 10px 30px}
-    .tab{flex:1;flex-direction:column;justify-content:center;gap:3px;padding:8px 2px;letter-spacing:0;font-size:14px;white-space:nowrap}
+    .tab{flex:1 0 auto;min-width:60px;flex-direction:column;justify-content:center;gap:3px;padding:8px 6px;letter-spacing:0;font-size:14px;white-space:nowrap}
+    .tab.addtab{min-width:40px;flex:0 0 auto;padding:8px 10px}
     .tab .cnt{min-width:20px;height:20px;font-size:10px}
     nav.tabs{gap:3px}
     .panel{padding:16px 14px}
@@ -249,6 +266,8 @@
     <div class="menuwrap">
       <button class="hbtn" id="btnMenu">메뉴 ▾</button>
       <div class="menu" id="menu">
+        <button data-m="tabs">탭 관리 (추가·이름 변경)</button>
+        <hr>
         <button data-m="new">새 파일 만들기</button>
         <button data-m="open">다른 암호화 파일 열기</button>
         <button data-m="saveas" id="mSaveas">다른 이름으로 저장</button>
@@ -269,13 +288,7 @@
   </div>
 </header>
 
-<nav class="tabs">
-  <button class="tab active" data-tab="search">검 색</button>
-  <button class="tab" data-tab="work">업 무 <span class="cnt" id="cntWork">0</span></button>
-  <button class="tab" data-tab="class">수 업 <span class="cnt" id="cntCls">0</span></button>
-  <button class="tab" data-tab="book">도 서 <span class="cnt" id="cntBook">0</span></button>
-  <button class="tab" data-tab="personal">개 인 <span class="cnt" id="cntPer">0</span></button>
-</nav>
+<nav class="tabs" id="tabsNav"></nav>
 
 <main>
   <!-- 검색 탭 -->
@@ -286,58 +299,21 @@
       <kbd class="hide-m">/</kbd>
     </div>
     <div class="filters">
-      <button class="chip on" data-f="all">전체</button>
-      <button class="chip" data-f="업무">업무</button>
-      <button class="chip" data-f="수업">수업</button>
-      <button class="chip" data-f="도서">도서</button>
-      <button class="chip" data-f="개인">개인</button>
+      <span id="sfChips" class="sfchips"></span>
       <span class="result-meta" id="resultMeta"></span>
     </div>
     <div class="cards" id="cards"></div>
   </section>
 
-  <!-- 업무 탭 -->
-  <section class="panel" id="panel-work">
+  <!-- 사용자 탭 (모든 탭이 이 화면을 함께 사용) -->
+  <section class="panel" id="panel-list">
     <div class="toolbar">
-      <input type="search" placeholder="업무 목록 안에서 찾기" data-filter="업무">
-      <button class="catbtn" data-cats="업무">분류 관리</button>
-      <button class="addbtn" data-add="업무">+ 관리 항목 추가</button>
+      <input type="search" id="listQ" placeholder="목록 안에서 찾기" data-filter="">
+      <button class="catbtn" id="btnCats" data-cats="">분류 관리</button>
+      <button class="addbtn" id="btnAdd" data-add="">+ 관리 항목 추가</button>
     </div>
-    <div class="filters catchips" data-chips="업무"></div>
-    <div class="list" data-list="업무"></div>
-  </section>
-
-  <!-- 수업 탭 -->
-  <section class="panel" id="panel-class">
-    <div class="toolbar">
-      <input type="search" placeholder="수업 목록 안에서 찾기" data-filter="수업">
-      <button class="catbtn" data-cats="수업">분류 관리</button>
-      <button class="addbtn cls" data-add="수업">+ 관리 항목 추가</button>
-    </div>
-    <div class="filters catchips" data-chips="수업"></div>
-    <div class="list" data-list="수업"></div>
-  </section>
-
-  <!-- 도서 탭 -->
-  <section class="panel" id="panel-book">
-    <div class="toolbar">
-      <input type="search" placeholder="도서 목록 안에서 찾기" data-filter="도서">
-      <button class="catbtn" data-cats="도서">분류 관리</button>
-      <button class="addbtn book" data-add="도서">+ 관리 항목 추가</button>
-    </div>
-    <div class="filters catchips" data-chips="도서"></div>
-    <div class="list" data-list="도서"></div>
-  </section>
-
-  <!-- 개인 탭 -->
-  <section class="panel" id="panel-personal">
-    <div class="toolbar">
-      <input type="search" placeholder="개인 목록 안에서 찾기" data-filter="개인">
-      <button class="catbtn" data-cats="개인">분류 관리</button>
-      <button class="addbtn per" data-add="개인">+ 관리 항목 추가</button>
-    </div>
-    <div class="filters catchips" data-chips="개인"></div>
-    <div class="list" data-list="개인"></div>
+    <div class="filters catchips" id="listChips" data-chips=""></div>
+    <div class="list" id="listBox" data-list=""></div>
   </section>
 </main>
 
@@ -352,12 +328,7 @@
     <form id="form" autocomplete="off">
       <div class="frow">
         <label>구분</label>
-        <div class="seg">
-          <label class="w"><input type="radio" name="category" value="업무">업무</label>
-          <label class="c"><input type="radio" name="category" value="수업">수업</label>
-          <label class="b"><input type="radio" name="category" value="도서">도서</label>
-          <label class="p"><input type="radio" name="category" value="개인">개인</label>
-        </div>
+        <div class="seg wrap" id="catSeg"></div>
       </div>
       <div class="frow">
         <label class="lbl-row">분류 <button type="button" class="mini" id="openCats">분류 관리</button></label>
@@ -396,12 +367,7 @@
 <div class="modal-bg" id="catBg">
   <div class="modal">
     <h2>분류 관리</h2>
-    <div class="seg">
-      <label class="w"><input type="radio" name="catTab" value="업무" checked>업무 분류</label>
-      <label class="c"><input type="radio" name="catTab" value="수업">수업 분류</label>
-      <label class="b"><input type="radio" name="catTab" value="도서">도서 분류</label>
-      <label class="p"><input type="radio" name="catTab" value="개인">개인 분류</label>
-    </div>
+    <div class="seg wrap" id="catTabSeg"></div>
     <ul class="catlist" id="catList"></ul>
     <div class="pwrow">
       <input id="catInput" placeholder="새 분류 이름 (예: 교육청, 금융)" style="border:1px solid var(--line);border-radius:2px;padding:9px 11px;background:#fffaf0;outline:0">
@@ -457,6 +423,21 @@
   </div>
 </div>
 
+<!-- 탭 관리 모달 -->
+<div class="modal-bg" id="tabBg">
+  <div class="modal">
+    <h2>탭 관리</h2>
+    <p class="tabhelp">탭을 추가하거나 이름·순서·색을 바꿀 수 있습니다. (검색 탭은 고정)<br>색 동그라미를 누르면 색이 바뀝니다.</p>
+    <ul class="catlist" id="tabList"></ul>
+    <div class="tabmove" id="tabMove"></div>
+    <div class="pwrow">
+      <input id="tabInput" maxlength="10" placeholder="새 탭 이름 (예: 취미, 학부모)" style="border:1px solid var(--line);border-radius:2px;padding:9px 11px;background:#fffaf0;outline:0">
+      <button type="button" id="tabAdd">추가</button>
+    </div>
+    <div class="mbtns"><button type="button" class="save" id="tabClose">닫기</button></div>
+  </div>
+</div>
+
 <!-- CSV 가져오기 모달 -->
 <div class="modal-bg" id="impBg">
   <div class="modal">
@@ -493,21 +474,41 @@
     도서: ['전자도서관','공공도서관','서점','전자책·오디오북','독서 기록','기타'],
     개인: ['금융','포털·메일','쇼핑','공공기관','SNS','기타']
   };
-  const CATS = ['업무','수업','도서','개인'];
-  const BADGE = {업무:'work', 수업:'class', 도서:'book', 개인:'personal'};
-  const copyDefaults = () => Object.fromEntries(CATS.map(c => [c, [...DEFAULT_CATS[c]]]));
-  const normCat = v => /개인|personal|private/i.test(v) ? '개인' : /수업|class|lesson/i.test(v) ? '수업'
+  // 탭 목록 — 데이터와 함께 저장됨 (CSV에서 구분 칸이 '#탭'인 행: 분류 칸=탭 이름, 사이트명 칸=색)
+  const PALETTE = ['#7a3b26','#34507a','#6b4a7a','#4f6b3c','#8b6a1f','#2f6b6b','#8b3a5a','#5a5048'];
+  const DEFAULT_TABS = [
+    { name:'업무', color:'#7a3b26' }, { name:'수업', color:'#34507a' },
+    { name:'도서', color:'#6b4a7a' }, { name:'개인', color:'#4f6b3c' }
+  ];
+  const MAX_TABS = 10;
+  let TABS = DEFAULT_TABS.map(t => ({ ...t }));
+  let CATS = [];                                  // 탭 이름 목록 (TABS와 항상 같게 유지)
+  const listGroup = {}, listFilter = {}, sortState = {};
+  function syncCats() {
+    CATS = TABS.map(t => t.name);
+    for (const c of CATS) {
+      if (!(c in listGroup)) listGroup[c] = 'all';
+      if (!(c in listFilter)) listFilter[c] = '';
+      if (!sortState[c]) sortState[c] = { key:'name', asc:true };
+      if (typeof cats !== 'undefined' && cats && !cats[c]) cats[c] = [];
+    }
+  }
+  const tabColor = n => (TABS.find(t => t.name === n) || {}).color || '#7a3b26';
+  const nextColor = () => PALETTE.find(c => !TABS.some(t => t.color === c)) || PALETTE[TABS.length % PALETTE.length];
+  const copyDefaults = () => Object.fromEntries(CATS.map(c => [c, [...(DEFAULT_CATS[c] || [])]]));
+  // 탭 정보가 없는 이전 버전 파일용: 예전 구분 값을 기본 탭으로 맞춤
+  const legacyCat = v => /개인|personal|private/i.test(v) ? '개인' : /수업|class|lesson/i.test(v) ? '수업'
                      : /도서|book|library/i.test(v) ? '도서' : '업무';
-  let cats = copyDefaults();
-  const listGroup = {업무:'all', 수업:'all', 도서:'all', 개인:'all'};
+  let curTab = null;                              // 보고 있는 탭 이름 (null = 검색 탭)
+  var cats = null;
+  syncCats();
+  cats = copyDefaults();
   let items = [];
   let fileHandle = null;
   let fileName = '';
   let dirty = false;
   let searchFilter = 'all';
   let editingId = null;
-  const listFilter = {업무:'', 수업:'', 도서:'', 개인:''};
-  const sortState = {업무:{key:'name',asc:true}, 수업:{key:'name',asc:true}, 도서:{key:'name',asc:true}, 개인:{key:'name',asc:true}};
   const revealed = new Set();
   let seq = 1;
   const hasFS = 'showOpenFilePicker' in window;
@@ -539,6 +540,8 @@
     const lines = [HEADERS.join(',')];
     const sorted = [...items].sort((a,b) => CATS.indexOf(a.category) - CATS.indexOf(b.category) || (a.group||'').localeCompare(b.group||'','ko') || a.name.localeCompare(b.name,'ko'));
     for (const it of sorted) lines.push(KEYS.map(k => esc(it[k])).join(','));
+    // 탭 목록 (순서 유지)
+    for (const t of TABS) lines.push(KEYS.map(k => k === 'category' ? '#탭' : k === 'group' ? esc(t.name) : k === 'name' ? esc(t.color) : '').join(','));
     // 분류 목록 (등록 순서 유지) — 구분 칸이 '#분류-업무', '#분류-수업', '#분류-도서', '#분류-개인'인 행
     for (const c of CATS)
       for (const g of cats[c]) lines.push(KEYS.map(k => k === 'category' ? '#분류-' + c : k === 'group' ? esc(g) : '').join(','));
@@ -562,27 +565,45 @@
     for (const k of KEYS) idx[k] = head.findIndex(h => ALIASES[k].includes(h));
     const hasHeader = Object.values(idx).some(i => i >= 0);
     if (!hasHeader) KEYS.forEach((k,i) => idx[k] = i);
-    const out = [];
-    const found = {업무:[], 수업:[], 도서:[], 개인:[]};
-    let hasCatRows = false;
-    for (const r of rows.slice(hasHeader ? 1 : 0)) {
-      const it = { id: seq++ };
+    const body = rows.slice(hasHeader ? 1 : 0).map(r => {
+      const it = {};
       for (const k of KEYS) it[k] = idx[k] >= 0 ? (r[idx[k]] ?? '').trim() : '';
-      if (it.category.startsWith('#분류')) {            // 분류 목록 행
-        hasCatRows = true;
-        const c = normCat(it.category.replace('#분류', ''));
+      return it;
+    });
+    // 1) 탭 목록
+    const tabRows = body.filter(it => it.category === '#탭' && it.group);
+    const legacy = !tabRows.length;                     // 탭 정보가 없으면 이전 버전 파일
+    TABS = legacy ? DEFAULT_TABS.map(t => ({ ...t })) : [];
+    const addTab = (n, color) => {
+      if (!n || TABS.some(t => t.name === n)) return;
+      TABS.push({ name:n, color: /^#[0-9a-f]{6}$/i.test(color || '') ? color : nextColor() });
+    };
+    for (const t of tabRows) addTab(t.group, t.name);
+    // 2) 항목과 분류 목록
+    const out = [], found = {};
+    for (const it of body) {
+      if (it.category === '#탭') continue;
+      if (it.category.startsWith('#분류')) {           // 분류 목록 행 ('#분류-탭이름')
+        let c = it.category.replace(/^#분류-?/, '');
+        if (legacy) c = legacyCat(c); else if (!c) continue; else addTab(c);
+        found[c] = found[c] || [];
         if (it.group && !found[c].includes(it.group)) found[c].push(it.group);
         continue;
       }
-      it.category = normCat(it.category);
-      if (it.name || it.url || it.username) out.push(it);
+      if (!(it.name || it.url || it.username)) continue;
+      let c = it.category;
+      if (legacy) c = legacyCat(c); else if (!c) c = TABS[0].name; else addTab(c);
+      it.category = c; it.id = seq++;
+      out.push(it);
     }
-    // 구분별로 분류 행이 하나도 없으면(이전 버전 파일 등) 기본 분류로 채움
-    const defs = copyDefaults();
+    if (!TABS.length) TABS = DEFAULT_TABS.map(t => ({ ...t }));
     cats = {};
+    syncCats();
+    // 탭별로 분류 행이 하나도 없으면(이전 버전 파일 등) 기본 분류로 채움
+    const defs = copyDefaults();
     for (const c of CATS) {
       const usesGroups = out.some(it => it.category === c && it.group);
-      cats[c] = found[c].length ? found[c] : (usesGroups ? [] : defs[c]);   // 분류를 이미 쓰는 파일이면 기본 분류를 섞지 않음
+      cats[c] = (found[c] && found[c].length) ? found[c] : (usesGroups ? [] : defs[c]);   // 분류를 이미 쓰는 파일이면 기본 분류를 섞지 않음
     }
     for (const it of out)                               // 항목에 쓰였지만 목록에 없는 분류는 자동 등록
       if (it.group && !cats[it.category].includes(it.group)) cats[it.category].push(it.group);
@@ -680,10 +701,11 @@
   function busy(btn, on, label) { btn.disabled = on; if (on) { btn.dataset.t = btn.textContent; btn.textContent = label; } else if (btn.dataset.t) btn.textContent = btn.dataset.t; }
 
   function clearData() {
-    items = []; cats = copyDefaults(); revealed.clear();
+    items = []; TABS = DEFAULT_TABS.map(t => ({ ...t })); curTab = null; searchFilter = 'all';
+    syncCats(); cats = copyDefaults(); revealed.clear();
     CATS.forEach(c => { listGroup[c] = 'all'; listFilter[c] = ''; });
     $$('[data-filter]').forEach(i => i.value = ''); $('#q').value = '';
-    closeModal(); closeCats(); $('#impBg').classList.remove('on');
+    closeModal(); closeCats(); $('#impBg').classList.remove('on'); $('#tabBg').classList.remove('on');
     renderAll();
   }
   function loadCsvText(text) {
@@ -876,13 +898,14 @@
   let impData = null;
   function pickCsv() { $('#csvInput').click(); }
   function openImport(text, name) {
-    const keep = cats;                      // rowsToItems 가 분류 목록을 바꾸므로 보관 후 복원
+    const keep = cats, keepTabs = TABS;     // rowsToItems 가 탭·분류 목록을 바꾸므로 보관 후 복원
     const list = rowsToItems(parseCSV(text));
-    impData = { list, cats: cats, name }; cats = keep;
+    impData = { list, cats, tabs: TABS, name }; cats = keep; TABS = keepTabs; syncCats();
     if (!list.length) { impData = null; return alert(`'${name}' 에서 가져올 항목을 찾지 못했습니다.`); }
     const by = c => list.filter(i => i.category === c).length;
+    const names = [...new Set(list.map(i => i.category))];
     $('#impInfo').innerHTML = `<b>${html(name)}</b> 에서 <b>${list.length}개</b> 항목을 찾았습니다.<br>
-      <span style="color:var(--sub);font-size:13px">업무 ${by('업무')} · 수업 ${by('수업')} · 도서 ${by('도서')} · 개인 ${by('개인')} / 지금 목록 ${items.length}개</span>`;
+      <span style="color:var(--sub);font-size:13px">${names.map(c => `${html(c)} ${by(c)}`).join(' · ')} / 지금 목록 ${items.length}개</span>`;
     document.querySelector('[name=impMode][value=add]').checked = true;
     $('#impBg').classList.add('on');
   }
@@ -893,13 +916,17 @@
     let added = 0, skipped = 0;
     if (mode === 'replace') {
       if (!confirm(`지금 목록 ${items.length}개를 모두 지우고 CSV의 ${impData.list.length}개로 바꿀까요?`)) return;
-      items = impData.list; cats = impData.cats; added = items.length;
+      items = impData.list; cats = impData.cats; TABS = impData.tabs; syncCats(); added = items.length;
       CATS.forEach(c => listGroup[c] = 'all');
     } else {
       const k = it => [it.category, it.name.trim().toLowerCase(), (it.username || '').trim().toLowerCase()].join('|');
       const have = new Set(items.map(k));
       for (const it of impData.list) {
         if (have.has(k(it))) { skipped++; continue; }
+        if (!CATS.includes(it.category)) {           // 지금 없는 탭이면 새로 만듦
+          if (TABS.length >= MAX_TABS) it.category = CATS[0];
+          else { const t = impData.tabs.find(x => x.name === it.category); TABS.push({ name: it.category, color: t ? t.color : nextColor() }); syncCats(); }
+        }
         items.push(it); have.add(k(it)); added++;
         if (it.group && !cats[it.category].includes(it.group)) cats[it.category].push(it.group);
       }
@@ -1122,7 +1149,8 @@
     const b = e.target.closest('[data-m]'); if (!b) return;
     const m = b.dataset.m;
     if (m !== 'autolock' && m !== 'autobackup') closeMenu();
-    if (m === 'new') { if (confirmDiscard()) { lockReturn = 'app'; showSetpw('new'); } }
+    if (m === 'tabs') openTabs();
+    else if (m === 'new') { if (confirmDiscard()) { lockReturn = 'app'; showSetpw('new'); } }
     else if (m === 'open') pickFile('open');
     else if (m === 'saveas') save(true);
     else if (m === 'backup') backupDownload();
@@ -1179,11 +1207,28 @@
 
   // ───────── 렌더링 ─────────
   function renderAll() {
-    $('#cntWork').textContent = items.filter(i => i.category === '업무').length;
-    $('#cntCls').textContent  = items.filter(i => i.category === '수업').length;
-    $('#cntBook').textContent = items.filter(i => i.category === '도서').length;
-    $('#cntPer').textContent  = items.filter(i => i.category === '개인').length;
-    renderSearch(); CATS.forEach(c => { renderChips(c); renderList(c); });
+    renderTabs(); renderSearch();
+    if (curTab) { renderChips(curTab); renderList(curTab); }
+  }
+  function renderTabs() {
+    if (curTab && !CATS.includes(curTab)) curTab = null;
+    if (searchFilter !== 'all' && !CATS.includes(searchFilter)) searchFilter = 'all';
+    const cnt = n => items.filter(i => i.category === n).length;
+    $('#tabsNav').innerHTML =
+      `<button class="tab${curTab ? '' : ' active'}" data-tab="">검 색</button>` +
+      TABS.map(t => `<button class="tab${curTab === t.name ? ' active' : ''}" data-tab="${html(t.name)}" style="--tc:${t.color}">${html(t.name)} <span class="cnt">${cnt(t.name)}</span></button>`).join('') +
+      `<button class="tab addtab" data-tab="__add" title="탭 추가·이름 변경">＋</button>`;
+    $('#sfChips').innerHTML = ['all', ...CATS].map(c =>
+      `<button class="chip${searchFilter === c ? ' on' : ''}" data-f="${html(c)}">${c === 'all' ? '전체' : html(c)}</button>`).join('');
+    $('#panel-search').classList.toggle('active', !curTab);
+    $('#panel-list').classList.toggle('active', !!curTab);
+    if (curTab) {
+      $('#listQ').dataset.filter = curTab; $('#btnCats').dataset.cats = curTab; $('#btnAdd').dataset.add = curTab;
+      $('#listChips').dataset.chips = curTab; $('#listBox').dataset.list = curTab;
+      if ($('#listQ').value !== listFilter[curTab]) $('#listQ').value = listFilter[curTab];
+      $('#listQ').placeholder = `${curTab} 목록 안에서 찾기`;
+      $('#btnAdd').style.background = tabColor(curTab);
+    }
   }
 
   function renderSearch() {
@@ -1201,7 +1246,7 @@
     const box = $('#cards');
     if (!items.length) {
       box.innerHTML = `<div class="empty" style="grid-column:1/-1"><b>등록된 사이트가 없습니다.</b><br>
-        <b>업무 / 수업 / 도서 / 개인</b> 탭에서 사이트를 추가하거나,<br>상단 <b>메뉴 → CSV 가져오기</b>로 기존 목록을 불러오세요.</div>`;
+        <b>각 탭</b>에서 사이트를 추가하거나,<br>상단 <b>메뉴 → CSV 가져오기</b>로 기존 목록을 불러오세요.</div>`;
       return;
     }
     if (!terms.length) {                       // 검색어가 없으면 결과를 보여주지 않음
@@ -1215,7 +1260,7 @@
       const show = revealed.has(it.id);
       return `<div class="card" data-id="${it.id}">
         <div class="card-top">
-          <span class="badge ${BADGE[it.category]}">${it.category}</span>
+          <span class="badge" style="color:${tabColor(it.category)}">${html(it.category)}</span>
           <div class="card-title">${hl(it.name, terms)}</div>
           ${it.group ? `<span class="grp">${hl(it.group, terms)}</span>` : ''}
         </div>
@@ -1289,9 +1334,13 @@
   });
 
   // ───────── 분류 관리 ─────────
-  const catTab = () => document.querySelector('[name=catTab]:checked').value;
+  const radioVal = n => { const r = document.querySelector(`[name=${n}]:checked`); return r ? r.value : ''; };
+  function renderSeg(box, name, selected, suffix = '') {
+    $(box).innerHTML = TABS.map(t => `<label style="--tc:${t.color}"><input type="radio" name="${name}" value="${html(t.name)}"${t.name === selected ? ' checked' : ''}>${html(t.name)}${suffix}</label>`).join('');
+  }
+  const catTab = () => radioVal('catTab') || CATS[0];
   function openCats(cat) {
-    document.querySelector(`[name=catTab][value="${cat}"]`).checked = true;
+    renderSeg('#catTabSeg', 'catTab', CATS.includes(cat) ? cat : CATS[0]);
     catsBefore = JSON.stringify(cats);
     renderCats(); $('#catBg').classList.add('on');
     setTimeout(() => $('#catInput').focus(), 30);
@@ -1304,7 +1353,7 @@
   }
   function closeCats() {
     $('#catBg').classList.remove('on');
-    if ($('#modalBg').classList.contains('on')) fillGroupSelect($('#groupSel').value);
+    if ($('#modalBg').classList.contains('on')) { renderSeg('#catSeg', 'category', radioVal('category')); fillGroupSelect($('#groupSel').value); }
   }
   function renderCats() {
     const c = catTab();
@@ -1327,7 +1376,7 @@
   }
   $('#catAdd').onclick = addCat;
   $('#catInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addCat(); } });
-  document.querySelectorAll('[name=catTab]').forEach(r => r.onchange = renderCats);
+  $('#catTabSeg').addEventListener('change', renderCats);
   $('#catList').addEventListener('click', e => {
     const b = e.target.closest('[data-cat]'); if (!b) return;
     const c = catTab(); const i = +b.closest('li').dataset.i; const g = cats[c][i];
@@ -1351,10 +1400,10 @@
   $('#catClose').onclick = closeCatsUser;
   $('#catBg').addEventListener('mousedown', e => { if (e.target.id === 'catBg') closeCatsUser(); });
   document.querySelectorAll('[data-cats]').forEach(b => b.onclick = () => openCats(b.dataset.cats));
-  $('#openCats').onclick = () => openCats(form.category.value || '업무');
+  $('#openCats').onclick = () => openCats(radioVal('category') || CATS[0]);
 
   function fillGroupSelect(selected) {
-    const c = form.category.value || '업무';
+    const c = radioVal('category') || CATS[0];
     const list = [...cats[c]];
     if (selected && !list.includes(selected)) list.push(selected);
     $('#groupSel').innerHTML = '<option value="">(분류 없음)</option>' +
@@ -1385,8 +1434,8 @@
     $('#mTitle').textContent = it ? '관리 항목 수정' : '관리 항목 추가';
     $('#mDel').style.display = it ? '' : 'none';
     form.reset();
-    const d = it || { category: cat || '업무' };
-    form.category.value = d.category;
+    const d = it || { category: cat || curTab || CATS[0] };
+    renderSeg('#catSeg', 'category', CATS.includes(d.category) ? d.category : CATS[0]);
     for (const k of FORM_KEYS) form[k].value = d[k] || '';
     const pre = it ? it.group : (listGroup[d.category] !== 'all' ? listGroup[d.category] : '');
     fillGroupSelect(pre || '');
@@ -1397,7 +1446,7 @@
   const closeModal = () => $('#modalBg').classList.remove('on');
   form.addEventListener('submit', e => {
     e.preventDefault();
-    const data = { category: form.category.value || '업무', updated: today() };
+    const data = { category: radioVal('category') || CATS[0], updated: today() };
     for (const k of FORM_KEYS) data[k] = form[k].value.trim();
     data.group = $('#groupSel').value;
     if (!data.name) return form.name.focus();
@@ -1408,7 +1457,7 @@
     autoSave(wasEdit ? '수정했습니다' : '추가했습니다');
   });
   $('#mCancel').onclick = closeModal;
-  document.querySelectorAll('[name=category]').forEach(r => r.onchange = () => fillGroupSelect(''));
+  $('#catSeg').addEventListener('change', () => fillGroupSelect(''));
   $('#mDel').onclick = () => {
     const it = items.find(x => x.id === editingId);
     if (!it || !confirm(`'${it.name}' 항목을 삭제할까요?`)) return;
@@ -1430,21 +1479,129 @@
     $('#pwInput').value = pw.join(''); $('#pwInput').type = 'text'; $('#pwToggle').textContent = '숨김';
   };
 
+  // ───────── 탭 관리 ─────────
+  let tabsBefore = '';
+  function openTabs() {
+    closeMenu();
+    tabsBefore = JSON.stringify(TABS);
+    $('#tabInput').value = ''; hideMove();
+    renderTabList(); $('#tabBg').classList.add('on');
+  }
+  function closeTabs() {
+    $('#tabBg').classList.remove('on');
+    if (JSON.stringify(TABS) !== tabsBefore) autoSave('탭을 바꿨습니다');
+  }
+  function tabNameError(v, except) {
+    if (!v) return '탭 이름을 입력하세요.';
+    if (v.length > 10) return '탭 이름은 10자 이내로 정하세요.';
+    if (v.startsWith('#') || v === '검색' || v === '검 색' || v === '__add') return '사용할 수 없는 이름입니다.';
+    if (/[,"]/.test(v)) return '쉼표(,)와 따옴표(")는 쓸 수 없습니다.';
+    if (TABS.some(t => t.name === v && t.name !== except)) return '이미 있는 탭 이름입니다.';
+    return '';
+  }
+  function renderTabList() {
+    const cnt = n => items.filter(i => i.category === n).length;
+    $('#tabList').innerHTML = TABS.map((t, i) => `<li data-i="${i}">
+        <button class="dot" data-tb="color" style="background:${t.color}" title="색 바꾸기"></button>
+        <span class="nm">${html(t.name)}</span><span class="uc">${cnt(t.name)}개</span>
+        <button class="ibtn" data-tb="up" ${i === 0 ? 'disabled' : ''}>▲</button>
+        <button class="ibtn" data-tb="down" ${i === TABS.length - 1 ? 'disabled' : ''}>▼</button>
+        <button class="ibtn" data-tb="rename">이름 변경</button>
+        <button class="ibtn" data-tb="del" style="color:var(--danger)" ${TABS.length === 1 ? 'disabled' : ''}>삭제</button>
+      </li>`).join('');
+    $('#tabAdd').disabled = TABS.length >= MAX_TABS;
+    $('#tabInput').placeholder = TABS.length >= MAX_TABS ? `탭은 ${MAX_TABS}개까지 만들 수 있습니다` : '새 탭 이름 (예: 취미, 학부모)';
+  }
+  function tabsChanged() { syncCats(); setDirty(true); renderTabList(); renderAll(); }
+  function renameTab(oldN, newN) {
+    TABS.find(t => t.name === oldN).name = newN;
+    items.forEach(it => { if (it.category === oldN) it.category = newN; });
+    cats[newN] = cats[oldN] || []; delete cats[oldN];
+    listGroup[newN] = listGroup[oldN]; listFilter[newN] = listFilter[oldN]; sortState[newN] = sortState[oldN];
+    delete listGroup[oldN]; delete listFilter[oldN]; delete sortState[oldN];
+    if (curTab === oldN) curTab = newN;
+    if (searchFilter === oldN) searchFilter = newN;
+  }
+  function removeTab(name, moveTo) {
+    if (moveTo) {
+      items.forEach(it => { if (it.category === name) it.category = moveTo; });
+      for (const g of (cats[name] || [])) if (!cats[moveTo].includes(g)) cats[moveTo].push(g);
+    }
+    TABS = TABS.filter(t => t.name !== name);
+    delete cats[name]; delete listGroup[name]; delete listFilter[name]; delete sortState[name];
+  }
+  const hideMove = () => { $('#tabMove').classList.remove('on'); $('#tabMove').innerHTML = ''; };
+  function addTabFromInput() {
+    const v = $('#tabInput').value.trim();
+    if (TABS.length >= MAX_TABS) return toast(`탭은 ${MAX_TABS}개까지 만들 수 있습니다`);
+    const err = tabNameError(v); if (err) return toast(err);
+    TABS.push({ name: v, color: nextColor() }); cats[v] = [];
+    $('#tabInput').value = ''; tabsChanged(); $('#tabInput').focus();
+  }
+  $('#tabAdd').onclick = addTabFromInput;
+  $('#tabInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addTabFromInput(); } });
+  $('#tabClose').onclick = closeTabs;
+  $('#tabBg').addEventListener('mousedown', e => { if (e.target.id === 'tabBg') closeTabs(); });
+  $('#tabList').addEventListener('click', e => {
+    const b = e.target.closest('[data-tb]'); if (!b) return;
+    const i = +b.closest('li').dataset.i, t = TABS[i];
+    const n = items.filter(it => it.category === t.name).length;
+    hideMove();
+    switch (b.dataset.tb) {
+      case 'color': {                         // 다른 탭이 쓰지 않는 다음 색으로
+        const start = PALETTE.indexOf(t.color);
+        for (let k = 1; k <= PALETTE.length; k++) {
+          const c = PALETTE[(start + k + PALETTE.length) % PALETTE.length];
+          if (!TABS.some(x => x !== t && x.color === c) || k === PALETTE.length) { t.color = c; break; }
+        }
+        break;
+      }
+      case 'up': case 'down': {
+        const j = b.dataset.tb === 'up' ? i - 1 : i + 1;
+        [TABS[i], TABS[j]] = [TABS[j], TABS[i]]; break;
+      }
+      case 'rename': {
+        const v = (prompt(`'${t.name}' 탭의 새 이름 (10자 이내)`, t.name) || '').trim();
+        if (!v || v === t.name) return;
+        const err = tabNameError(v, t.name); if (err) return toast(err);
+        renameTab(t.name, v); break;
+      }
+      case 'del': {
+        if (TABS.length === 1) return;
+        if (!n) { if (!confirm(`'${t.name}' 탭을 삭제할까요?`)) return; removeTab(t.name); break; }
+        // 항목이 있으면 옮길 탭을 고르게 함
+        const others = TABS.filter(x => x.name !== t.name);
+        const box = $('#tabMove');
+        box.innerHTML = `<b>${html(t.name)}</b> 탭에 항목 ${n}개가 있습니다.<br>항목과 분류를
+          <select id="moveSel">${others.map(x => `<option>${html(x.name)}</option>`).join('')}</select> 탭으로 옮기고 삭제합니다.
+          <div class="row"><button type="button" class="ibtn" id="moveCancel">취소</button>
+          <button type="button" class="ibtn" id="moveOk" style="color:var(--danger);border-color:#d7a79c">옮기고 삭제</button></div>`;
+        box.classList.add('on');
+        $('#moveCancel').onclick = hideMove;
+        $('#moveOk').onclick = () => { const to = $('#moveSel').value; removeTab(t.name, to); hideMove(); tabsChanged(); toast(`'${t.name}' 탭의 항목 ${n}개를 '${to}'(으)로 옮기고 삭제했습니다`); };
+        return;
+      }
+    }
+    tabsChanged();
+  });
+
   // ───────── 탭/검색/정렬 ─────────
   function switchTab(name) {
-    $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
-    $$('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
-    if (name === 'search') setTimeout(() => $('#q').focus(), 0);
+    curTab = name && CATS.includes(name) ? name : null;
+    renderAll();
+    if (!curTab) setTimeout(() => $('#q').focus(), 0);
   }
-  $$('.tab').forEach(t => t.onclick = () => switchTab(t.dataset.tab));
+  $('#tabsNav').addEventListener('click', e => {
+    const t = e.target.closest('.tab'); if (!t) return;
+    if (t.dataset.tab === '__add') openTabs(); else switchTab(t.dataset.tab);
+  });
   $('#q').addEventListener('input', renderSearch);
   $('#q').addEventListener('keydown', e => {   // Enter: 첫 결과 사이트 열기
     if (e.key === 'Enter') { const first = $('#cards [data-act=open]'); if (first) first.click(); }
   });
-  $$('.chip').forEach(c => c.onclick = () => {
-    searchFilter = c.dataset.f;
-    $$('.chip').forEach(x => x.classList.toggle('on', x === c));
-    renderSearch();
+  $('#sfChips').addEventListener('click', e => {
+    const c = e.target.closest('[data-f]'); if (!c) return;
+    searchFilter = c.dataset.f; renderTabs(); renderSearch();
   });
   $$('[data-filter]').forEach(inp => inp.addEventListener('input', () => { listFilter[inp.dataset.filter] = inp.value; renderList(inp.dataset.filter); }));
   $$('[data-add]').forEach(b => b.onclick = () => openModal(null, b.dataset.add));
@@ -1473,10 +1630,11 @@
     if (isLocked()) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(false); }
     else if (e.key === 'Escape' && $('#impBg').classList.contains('on')) $('#impCancel').click();
+    else if (e.key === 'Escape' && $('#tabBg').classList.contains('on')) closeTabs();
     else if (e.key === 'Escape' && $('#catBg').classList.contains('on')) closeCatsUser();
     else if (e.key === 'Escape' && $('#modalBg').classList.contains('on')) closeModal();
     else if (e.key === 'Escape') closeMenu();
-    else if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); switchTab('search'); }
+    else if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); switchTab(''); }
   });
   window.addEventListener('beforeunload', e => { if (dirty || lockedDirty && lockedBlob) { e.preventDefault(); e.returnValue = ''; } });
 

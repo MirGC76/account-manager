@@ -1,6 +1,6 @@
 // 계정관리 서비스 워커 — 앱 화면 파일만 저장해 두고 오프라인에서도 열리게 함 (계정 데이터는 다루지 않음)
 // 앱을 수정해 다시 올릴 때는 VERSION 숫자를 올리면 휴대폰에도 새 버전이 반영됩니다.
-const VERSION = 'v5';
+const VERSION = 'v6';
 const CACHE = 'account-manager-' + VERSION;
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
