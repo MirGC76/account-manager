@@ -479,7 +479,7 @@
 </div>
 
 <input type="file" id="fileInput" hidden>
-<input type="file" id="csvInput" accept=".csv,text/csv,text/comma-separated-values" hidden>
+<input type="file" id="csvInput" hidden>
 <div class="toast" id="toast"></div>
 <div class="drop" id="drop">CSV 파일을 여기에 놓으세요</div>
 
@@ -540,8 +540,16 @@
   const $$ = s => [...document.querySelectorAll(s)];
 
   // ───────── CSV ─────────
+  function detectDelim(text) {
+    const first = text.split(/\r?\n/).find(l => l.trim()) || '';
+    const plain = first.replace(/"[^"]*"/g, '');        // 따옴표 안 글자는 빼고 셈
+    const cnt = { ',': 0, '\t': 0, ';': 0 };
+    for (const ch of plain) if (ch in cnt) cnt[ch]++;
+    return Object.entries(cnt).sort((a, b) => b[1] - a[1])[0][1] ? Object.entries(cnt).sort((a, b) => b[1] - a[1])[0][0] : ',';
+  }
   function parseCSV(text) {
     if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+    const D = detectDelim(text);
     const rows = []; let row = []; let f = ''; let q = false;
     for (let i = 0; i < text.length; i++) {
       const c = text[i];
@@ -549,7 +557,7 @@
         if (c === '"') { if (text[i+1] === '"') { f += '"'; i++; } else q = false; }
         else f += c;
       } else if (c === '"') q = true;
-      else if (c === ',') { row.push(f); f = ''; }
+      else if (c === D) { row.push(f); f = ''; }
       else if (c === '\n' || c === '\r') {
         if (c === '\r' && text[i+1] === '\n') i++;
         row.push(f); rows.push(row); row = []; f = '';
@@ -571,24 +579,28 @@
     return '﻿' + lines.join('\r\n') + '\r\n';
   }
   const ALIASES = {
-    category:['구분','category','type','탭'],
-    group:['분류','카테고리','그룹','group'],
-    name:['사이트명','사이트','이름','name','site','title'],
-    url:['url','주소','링크','link','사이트주소'],
-    username:['아이디','id','username','user','계정','login'],
-    password:['비밀번호','비번','password','pw','pass'],
+    category:['구분','category','type','탭','탭이름'],
+    group:['분류','카테고리','그룹','group','분류명'],
+    name:['사이트명','사이트','사이트이름','이름','서비스','서비스명','name','site','sitename','title'],
+    url:['url','주소','링크','link','사이트주소','웹주소','홈페이지','홈페이지주소','웹사이트'],
+    username:['아이디','id','username','user','userid','계정','로그인','login','이메일','email'],
+    password:['비밀번호','비번','password','pw','pass','passwd','암호'],
     memo:['메모','메모1','비고','note','notes','memo','memo1'],
     memo2:['메모2','memo2'], memo3:['메모3','memo3'], memo4:['메모4','memo4'], memo5:['메모5','memo5'],
     pin:['고정','상단고정','pin','pinned'], star:['중요','중요표시','star','important'],
     updated:['수정일','updated','date','날짜']
   };
+  let lastParse = null;            // 못 읽었을 때 안내용
   function rowsToItems(rows) {
+    lastParse = { firstRow: rows[0] || [], hasHeader: false, hasName: false };
     if (!rows.length) return [];
-    const head = rows[0].map(h => h.trim().toLowerCase());
+    const norm = h => String(h).replace(/[\s\u200B\uFEFF()（）]/g, '').toLowerCase();
+    const head = rows[0].map(norm);
     const idx = {};
-    for (const k of KEYS) idx[k] = head.findIndex(h => ALIASES[k].includes(h));
+    for (const k of KEYS) idx[k] = head.findIndex(h => ALIASES[k].some(a => norm(a) === h));
     const hasHeader = Object.values(idx).some(i => i >= 0);
-    if (!hasHeader) KEYS.forEach((k,i) => idx[k] = i);
+    lastParse = { firstRow: rows[0], hasHeader, hasName: idx.name >= 0 };
+    if (!hasHeader) return [];                        // 열 제목이 없는 파일은 엉뚱하게 읽힐 수 있어 받지 않음 (안내 메시지 표시)
     const body = rows.slice(hasHeader ? 1 : 0).map(r => {
       const it = {};
       for (const k of KEYS) it[k] = idx[k] >= 0 ? (r[idx[k]] ?? '').trim() : '';
@@ -615,6 +627,11 @@
         continue;
       }
       if (!(it.name || it.url || it.username)) continue;
+      if (!it.name) it.name = it.url || it.username;            // 사이트명이 비었으면 주소·아이디로 대신
+      if (/^\d{5}(\.\d+)?$/.test(it.updated)) {                 // 엑셀 날짜 숫자(예: 46362) → 2026-12-06
+        const d = new Date(Math.round((+it.updated - 25569) * 86400000));
+        it.updated = d.toISOString().slice(0, 10);
+      }
       let c = it.category;
       if (legacy) c = legacyCat(c); else if (!c) c = TABS[0].name; else addTab(c);
       it.category = c; it.id = seq++;
@@ -635,8 +652,71 @@
       if (it.group && !cats[it.category].includes(it.group)) cats[it.category].push(it.group);
     return out;
   }
+  // 엑셀 파일(.xlsx)의 첫 시트를 표(행 배열)로 읽음 — 외부 라이브러리 없이 압축을 풀어 XML을 읽는 방식
+  async function xlsxToRows(buf) {
+    const u8 = new Uint8Array(buf), dv = new DataView(buf);
+    let e = u8.length - 22;
+    while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+    if (e < 0) throw new Error('XLSX');
+    const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true);
+    const files = {};
+    for (let i = 0; i < n; i++) {
+      const nlen = dv.getUint16(p + 28, true), xlen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true);
+      files[td.decode(u8.subarray(p + 46, p + 46 + nlen))] =
+        { method: dv.getUint16(p + 10, true), size: dv.getUint32(p + 20, true), off: dv.getUint32(p + 42, true) };
+      p += 46 + nlen + xlen + clen;
+    }
+    const read = async name => {
+      const f = files[name]; if (!f) return null;
+      const st = f.off + 30 + dv.getUint16(f.off + 26, true) + dv.getUint16(f.off + 28, true);
+      const data = u8.subarray(st, st + f.size);
+      if (f.method === 0) return td.decode(data);
+      const out = await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+      return td.decode(out);
+    };
+    const xml = t => new DOMParser().parseFromString(t, 'application/xml');
+    const tags = (node, name) => [...node.getElementsByTagNameNS('*', name)];
+    const ss = [];
+    const sst = await read('xl/sharedStrings.xml');
+    if (sst) for (const si of tags(xml(sst), 'si'))
+      ss.push(tags(si, 't').filter(t => t.parentNode.localName !== 'rPh').map(t => t.textContent).join(''));
+    let sheet = 'xl/worksheets/sheet1.xml';
+    try {                                                     // 통합 문서의 첫 번째 시트 찾기
+      const first = tags(xml(await read('xl/workbook.xml')), 'sheet')[0];
+      const rid = first.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id') || first.getAttribute('r:id');
+      for (const r of tags(xml(await read('xl/_rels/workbook.xml.rels')), 'Relationship'))
+        if (r.getAttribute('Id') === rid) { const t = r.getAttribute('Target'); sheet = t.startsWith('/') ? t.slice(1) : 'xl/' + t.replace(/^\.\//, ''); }
+    } catch {}
+    if (!files[sheet]) sheet = Object.keys(files).find(f => /^xl\/worksheets\/[^/]+\.xml$/.test(f));
+    if (!sheet) throw new Error('XLSX');
+    const rows = [];
+    for (const r of tags(xml(await read(sheet)), 'row')) {
+      const ri = (+r.getAttribute('r') || rows.length + 1) - 1, row = [];
+      for (const c of tags(r, 'c')) {
+        let col = 0; for (const ch of (c.getAttribute('r') || '').replace(/[0-9]/g, '')) col = col * 26 + ch.charCodeAt(0) - 64;
+        col = col ? col - 1 : row.length;
+        const t = c.getAttribute('t'), v = tags(c, 'v')[0];
+        row[col] = t === 's' ? (ss[+(v && v.textContent)] ?? '')
+                 : t === 'inlineStr' ? tags(c, 't').map(x => x.textContent).join('')
+                 : t === 'b' ? (v && v.textContent === '1' ? '1' : '')
+                 : (v ? v.textContent : '');
+      }
+      rows[ri] = Array.from(row, x => x ?? '');
+    }
+    return Array.from(rows, r => r || []);
+  }
   async function decodeFile(file) {
     const buf = await file.arrayBuffer();
+    const u8 = new Uint8Array(buf.slice(0, 512));
+    if (u8[0] === 0x50 && u8[1] === 0x4B) {                  // .xlsx (압축 파일) → CSV 글자로 바꿔서 처리
+      const rows = await xlsxToRows(buf);
+      return rows.map(r => r.map(v => { v = String(v ?? ''); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(',')).join('\r\n');
+    }
+    if (u8[0] === 0xD0 && u8[1] === 0xCF) throw new Error('XLS');   // 옛 엑셀(.xls)
+    if (u8[0] === 0xFF && u8[1] === 0xFE) return new TextDecoder('utf-16le').decode(buf);   // 엑셀 '유니코드 텍스트'
+    if (u8[0] === 0xFE && u8[1] === 0xFF) return new TextDecoder('utf-16be').decode(buf);
+    let zeros = 0; for (let i = 1; i < u8.length; i += 2) if (u8[i] === 0) zeros++;
+    if (u8.length > 20 && zeros > u8.length / 4) return new TextDecoder('utf-16le').decode(buf);   // BOM 없는 UTF-16
     let text = new TextDecoder('utf-8').decode(buf);
     if (text.includes('�')) {           // 엑셀에서 저장한 CP949 파일 대응
       try { text = new TextDecoder('euc-kr').decode(buf); } catch {}
@@ -734,6 +814,16 @@
     closeModal(); closeCats(); $('#impBg').classList.remove('on'); $('#tabBg').classList.remove('on');
     renderAll();
   }
+  function readFailMsg(name, err) {
+    if (err && err.message === 'XLS')
+      return `'${name}' 은(는) 예전 엑셀 형식(.xls)이라 읽을 수 없습니다.\n\n엑셀에서 [다른 이름으로 저장] → 'CSV UTF-8(쉼표로 분리)' 또는 'Excel 통합 문서(.xlsx)'로 저장한 뒤 다시 가져오세요.`;
+    if (err) return `'${name}' 파일을 읽지 못했습니다. (${err.message})\n\n엑셀에서 'CSV UTF-8(쉼표로 분리)'로 저장한 뒤 다시 가져오세요.`;
+    const lp = lastParse || {}, first = (lp.firstRow || []).filter(v => v !== '').slice(0, 6).join(' | ');
+    return `'${name}' 에서 가져올 항목을 찾지 못했습니다.\n\n` +
+      (first ? `읽은 첫 줄: ${first.slice(0, 80)}\n\n` : '파일이 비어 있습니다.\n\n') +
+      (lp.hasHeader && !lp.hasName ? `첫 줄에 '사이트명' 열 제목이 없습니다.\n` : `첫 줄에 '구분, 분류, 사이트명, URL, 아이디, 비밀번호' 같은 열 제목이 있어야 합니다.\n`) +
+      `양식 파일(계정관리 양식.csv)의 첫 줄을 그대로 쓰고, 엑셀에서 'CSV UTF-8(쉼표로 분리)'로 저장해 보세요.`;
+  }
   function loadCsvText(text) {
     items = rowsToItems(parseCSV(text));
     CATS.forEach(c => listGroup[c] = 'all');
@@ -761,13 +851,16 @@
     } else $('#fileInput').click();
   }
   async function handlePicked(file, handle, purpose) {
-    const text = await decodeFile(file);
+    let text;
+    try { text = await decodeFile(file); } catch (err) { alert(readFailMsg(file.name, err)); return; }
     if (isEncrypted(text)) {
       if (purpose !== 'start' && !confirmDiscard()) return;
       lockReturn = isLocked() ? null : 'app';
       pendingOpen = { json: text, handle, name: file.name };
       showUnlock(`<b>${html(file.name)}</b> 의 마스터 비밀번호를 입력하세요.`);
     } else if (purpose === 'start') {           // 처음 화면에서 CSV로 시작
+      const test = rowsToItems(parseCSV(text));
+      if (!test.length) { alert(readFailMsg(file.name)); return; }
       loadCsvText(text);
       key = null; salt = null; verifier = null; fileHandle = null; fileName = ''; vaultId = randId();
       setDirty(items.length > 0); hideLock(); renderAll();
@@ -927,7 +1020,7 @@
     const keep = cats, keepTabs = TABS;     // rowsToItems 가 탭·분류 목록을 바꾸므로 보관 후 복원
     const list = rowsToItems(parseCSV(text));
     impData = { list, cats, tabs: TABS, name }; cats = keep; TABS = keepTabs; syncCats();
-    if (!list.length) { impData = null; return alert(`'${name}' 에서 가져올 항목을 찾지 못했습니다.`); }
+    if (!list.length) { impData = null; return alert(readFailMsg(name)); }
     const by = c => list.filter(i => i.category === c).length;
     const names = [...new Set(list.map(i => i.category))];
     $('#impInfo').innerHTML = `<b>${html(name)}</b> 에서 <b>${list.length}개</b> 항목을 찾았습니다.<br>
@@ -1674,7 +1767,8 @@
     const f = e.target.files[0]; e.target.value = '';
     if (!f) return;
     if (pickPurpose === 'start' && isLocked()) handlePicked(f, null, 'start');
-    else f.text && decodeFile(f).then(t => isEncrypted(t) ? handlePicked(f, null, 'open') : openImport(t, f.name));
+    else decodeFile(f).then(t => isEncrypted(t) ? handlePicked(f, null, 'open') : openImport(t, f.name))
+                      .catch(err => alert(readFailMsg(f.name, err)));
     pickPurpose = 'open';
   };
   document.addEventListener('keydown', e => {
